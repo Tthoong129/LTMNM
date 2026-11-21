@@ -10,7 +10,7 @@ Dành cho bạn bè / thành viên nhóm muốn clone project về máy để ch
 
 ### Bước 1: Clone dự án về máy
 ```bash
-git clone <URL_REPO_CUA_BAN> project
+git clone https://github.com/Tthoong129/LTMNM.git project
 cd project
 ```
 *(Nếu dùng XAMPP, bạn clone hoặc đặt thư mục `project` vào `C:\xampp\htdocs\`)*
