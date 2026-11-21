@@ -12,46 +12,10 @@
     <div>
         <a href="{{ route('profile.edit') }}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
             <i class="bi bi-pencil-square"></i>
-            <span>Chỉnh sửa & Đề xuất thay đổi</span>
+            <span>Cập nhật hồ sơ</span>
         </a>
     </div>
 </div>
-
-<!-- Banner thông báo yêu cầu đang chờ HR duyệt (nếu có) -->
-@if (isset($pendingRequest) && $pendingRequest)
-    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-start gap-3 p-3 mb-4 rounded-3">
-        <div class="fs-3 text-warning">
-            <i class="bi bi-hourglass-split"></i>
-        </div>
-        <div class="flex-grow-1">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <h6 class="fw-bold mb-0 text-dark">Bạn đang có 1 yêu cầu cập nhật hồ sơ chờ HR phê duyệt</h6>
-                <span class="badge bg-warning text-dark px-3 py-1 rounded-pill small fw-semibold">
-                    Đang chờ xử lý
-                </span>
-            </div>
-            <div class="small text-muted mb-2">
-                Gửi lúc <strong>{{ $pendingRequest->created_at->format('d/m/Y H:i') }}</strong> • Lý do: <em>"{{ $pendingRequest->reason }}"</em>
-            </div>
-            <div class="bg-white p-2 rounded border small">
-                <strong class="text-secondary d-block mb-1">Các mục đề xuất thay đổi:</strong>
-                @php
-                    $fieldLabels = \App\Models\ProfileChangeRequest::fieldLabels();
-                @endphp
-                <div class="d-flex flex-wrap gap-3">
-                    @foreach ($pendingRequest->requested_changes as $f => $val)
-                        <div>
-                            <span class="text-muted">{{ $fieldLabels[$f] ?? $f }}:</span>
-                            <span class="text-danger text-decoration-line-through me-1">{{ $val['old'] ?: '(Trống)' }}</span>
-                            &rarr;
-                            <span class="text-success fw-bold">{{ $val['new'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </div>
-@endif
 
 <div class="row g-3">
     <!-- Cột trái: Thẻ tóm tắt và đổi mật khẩu -->
@@ -196,76 +160,20 @@
             </div>
         </div>
 
-        <!-- Lịch sử đề xuất cập nhật hồ sơ gần đây -->
+        <!-- Quyền tự chủ hồ sơ & đồng bộ thông tin -->
         <div class="card shadow-sm border-0 rounded-3">
-            <div class="card-header bg-white py-2 border-bottom d-flex justify-content-between align-items-center">
-                <span class="fw-semibold text-dark d-flex align-items-center gap-2">
-                    <i class="bi bi-clock-history text-primary"></i>
-                    <span>Lịch sử đề xuất cập nhật hồ sơ</span>
-                </span>
-                <span class="badge bg-light text-muted small border">Self-Service Logs</span>
-            </div>
-            <div class="card-body p-0">
-                @if (isset($recentRequests) && $recentRequests->isNotEmpty())
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 small">
-                            <thead class="table-light text-muted">
-                                <tr>
-                                    <th>Thời gian gửi</th>
-                                    <th>Nội dung thay đổi</th>
-                                    <th>Lý do</th>
-                                    <th>Trạng thái</th>
-                                    <th>Phản hồi HR</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($recentRequests as $req)
-                                    <tr>
-                                        <td class="text-nowrap text-muted">
-                                            {{ $req->created_at->format('d/m/Y H:i') }}
-                                        </td>
-                                        <td>
-                                            @php
-                                                $labels = \App\Models\ProfileChangeRequest::fieldLabels();
-                                            @endphp
-                                            @foreach ($req->requested_changes as $field => $val)
-                                                <div class="mb-1" style="font-size: 0.78rem;">
-                                                    <span class="text-muted">{{ $labels[$field] ?? $field }}:</span>
-                                                    <span class="text-danger text-decoration-line-through">{{ $val['old'] ?: '(Trống)' }}</span>
-                                                    &rarr;
-                                                    <span class="text-success fw-bold">{{ $val['new'] }}</span>
-                                                </div>
-                                            @endforeach
-                                        </td>
-                                        <td style="max-width: 180px;">
-                                            <span class="text-dark fst-italic">"{{ $req->reason }}"</span>
-                                        </td>
-                                        <td>
-                                            @if ($req->isPending())
-                                                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Chờ duyệt</span>
-                                            @elseif ($req->isApproved())
-                                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Đã duyệt</span>
-                                            @else
-                                                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Từ chối</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($req->review_note)
-                                                <span class="text-muted">{{ $req->review_note }}</span>
-                                            @else
-                                                <span class="text-muted fst-italic">---</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-success-subtle text-success p-2 rounded-circle fs-4">
+                        <i class="bi bi-shield-check"></i>
                     </div>
-                @else
-                    <div class="p-3 text-center text-muted small">
-                        <i class="bi bi-check2-circle text-success me-1"></i> Chưa có đề xuất thay đổi nào trước đây. Hồ sơ của bạn đang đồng bộ với dữ liệu chính thức.
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1">Hồ sơ cá nhân tự quản lý (Self-Service)</h6>
+                        <p class="text-muted small mb-0">
+                            Bạn có thể bấm <strong>"Cập nhật hồ sơ"</strong> để trực tiếp thay đổi số điện thoại, quê quán, nơi ở hiện tại, thông tin ngân hàng và người liên hệ khẩn cấp mà không cần chờ duyệt.
+                        </p>
                     </div>
-                @endif
+                </div>
             </div>
         </div>
     </div>

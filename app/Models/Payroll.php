@@ -19,7 +19,11 @@ class Payroll extends Model
         'overtime_hours',
         'overtime_pay',
         'allowance',
+        'bonus',
+        'bonus_note',
         'late_penalty',
+        'deduction',
+        'deduction_note',
         'insurance',
         'tax',
         'net_salary',
@@ -34,7 +38,9 @@ class Payroll extends Model
         'overtime_hours' => 'decimal:2',
         'overtime_pay' => 'decimal:2',
         'allowance' => 'decimal:2',
+        'bonus' => 'decimal:2',
         'late_penalty' => 'decimal:2',
+        'deduction' => 'decimal:2',
         'insurance' => 'decimal:2',
         'tax' => 'decimal:2',
         'net_salary' => 'decimal:2',
@@ -59,6 +65,16 @@ class Payroll extends Model
     public function getFormattedAllowanceAttribute(): string
     {
         return number_format($this->allowance, 0, ',', '.') . ' ₫';
+    }
+
+    public function getFormattedBonusAttribute(): string
+    {
+        return number_format($this->bonus ?? 0, 0, ',', '.') . ' ₫';
+    }
+
+    public function getFormattedDeductionAttribute(): string
+    {
+        return number_format($this->deduction ?? 0, 0, ',', '.') . ' ₫';
     }
 
     public function getFormattedOvertimePayAttribute(): string

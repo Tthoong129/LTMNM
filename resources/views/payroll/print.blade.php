@@ -120,6 +120,10 @@
                             <span>5. Làm thêm ngoài giờ OT ({{ $payroll->overtime_hours }}h x 150%):</span>
                             <strong>+{{ $payroll->formatted_overtime_pay }}</strong>
                         </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>6. Khen thưởng / Thưởng dự án:</span>
+                            <strong>{{ $payroll->bonus > 0 ? '+' . $payroll->formatted_bonus : '0 ₫' }}</strong>
+                        </div>
                     </td>
                     <td class="align-top">
                         <div class="d-flex justify-content-between mb-1">
@@ -142,19 +146,28 @@
                             <span>5. Thuế thu nhập cá nhân (TNCN):</span>
                             <span>{{ $payroll->tax > 0 ? '-' . $payroll->formatted_tax : '0 ₫' }}</span>
                         </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>6. Khấu trừ vi phạm / Trừ khác:</span>
+                            <span class="text-danger">{{ $payroll->deduction > 0 ? '-' . $payroll->formatted_deduction : '0 ₫' }}</span>
+                        </div>
                     </td>
                 </tr>
                 <tr class="fw-bold bg-light">
+                    @php
+                        $actualBase = ($payroll->base_salary / max(1, $payroll->standard_days)) * $payroll->actual_days;
+                        $totalEarn = $actualBase + $payroll->allowance + $payroll->overtime_pay + ($payroll->bonus ?? 0);
+                        $totalDed = $payroll->insurance + $payroll->tax + $payroll->late_penalty + ($payroll->deduction ?? 0);
+                    @endphp
                     <td>
                         <div class="d-flex justify-content-between">
                             <span>TỔNG THU NHẬP:</span>
-                            <span>{{ number_format($payroll->base_salary + $payroll->allowance + $payroll->overtime_pay, 0, ',', '.') }} ₫</span>
+                            <span>{{ number_format($totalEarn, 0, ',', '.') }} ₫</span>
                         </div>
                     </td>
                     <td>
                         <div class="d-flex justify-content-between">
                             <span>TỔNG KHẤU TRỪ:</span>
-                            <span>{{ number_format($payroll->insurance + $payroll->tax + $payroll->late_penalty, 0, ',', '.') }} ₫</span>
+                            <span>{{ number_format($totalDed, 0, ',', '.') }} ₫</span>
                         </div>
                     </td>
                 </tr>

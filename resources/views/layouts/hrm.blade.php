@@ -458,17 +458,6 @@
                             <span>Hợp đồng lao động</span>
                         </a>
 
-                        <a href="{{ route('profile_requests.index') }}" class="hrm-nav-link {{ request()->routeIs('profile_requests.*') ? 'active' : '' }}">
-                            <i class="bi bi-person-lines-fill"></i>
-                            <span>Yêu cầu sửa hồ sơ</span>
-                            @php
-                                $pendingProfileReqCount = \App\Models\ProfileChangeRequest::where('status', 'pending')->count();
-                            @endphp
-                            @if($pendingProfileReqCount > 0)
-                                <span class="badge bg-warning text-dark ms-auto" style="font-size: 0.72rem;">{{ $pendingProfileReqCount }}</span>
-                            @endif
-                        </a>
-
                         <!-- NHÓM 2: CHẤM CÔNG & NGHỈ PHÉP -->
                         <div class="sidebar-section-title">Chấm công & Phép</div>
 

@@ -106,6 +106,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/quan-ly-bang-luong/cap-nhat-cau-hinh', [PayrollController::class, 'updateSettings'])->name('payrolls.updateSettings');
         Route::get('/quan-ly-bang-luong/xuat-csv', [PayrollController::class, 'exportCsv'])->name('payrolls.export.csv');
         Route::get('/quan-ly-bang-luong/{id}', [PayrollController::class, 'show'])->name('payrolls.show');
+        Route::post('/quan-ly-bang-luong/{id}/dieu-chinh', [PayrollController::class, 'updateRecord'])->name('payrolls.updateRecord');
 
         // Quản lý & Phê duyệt Đơn Nghỉ Phép
         Route::get('/quan-ly-nghi-phep', [LeaveRequestController::class, 'index'])->name('leaves.index');

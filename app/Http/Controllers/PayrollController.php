@@ -55,6 +55,8 @@ class PayrollController extends Controller
         // Thống kê tổng hợp quỹ lương
         $totalNetSalary = $payrolls->sum('net_salary');
         $totalBaseSalary = $payrolls->sum('base_salary');
+        $totalBonus = $payrolls->sum('bonus');
+        $totalDeduction = $payrolls->sum('deduction');
         $totalInsurance = $payrolls->sum('insurance');
         $totalTax = $payrolls->sum('tax');
         $totalOvertimePay = $payrolls->sum('overtime_pay');
@@ -63,7 +65,7 @@ class PayrollController extends Controller
         $departments = Department::orderBy('name')->get();
 
         // So sánh quỹ lương các tháng gần nhất (Month-over-Month Comparison)
-        $monthComparisons = Payroll::selectRaw('month, year, sum(net_salary) as total_net, sum(overtime_pay) as total_ot, sum(tax) as total_tax, sum(insurance) as total_insurance, count(*) as emp_count')
+        $monthComparisons = Payroll::selectRaw('month, year, sum(net_salary) as total_net, sum(bonus) as total_bonus, sum(deduction) as total_deduction, sum(overtime_pay) as total_ot, sum(tax) as total_tax, sum(insurance) as total_insurance, count(*) as emp_count')
             ->groupBy('month', 'year')
             ->orderBy('year', 'desc')
             ->orderBy('month', 'desc')
@@ -80,6 +82,8 @@ class PayrollController extends Controller
             'departments',
             'totalNetSalary',
             'totalBaseSalary',
+            'totalBonus',
+            'totalDeduction',
             'totalInsurance',
             'totalTax',
             'totalOvertimePay',
@@ -220,8 +224,18 @@ class PayrollController extends Controller
                 // Lương thực tế theo ngày công: (Lương cơ bản / 22) * Ngày thực tế
                 $actualBase = ($baseSalary / $standardDays) * $actualDays;
 
-                // Lương thực lĩnh Net
-                $netSalary = round(max(3000000, $actualBase + $allowance + $overtimePay - $latePenalty - $insurance - $tax), -3);
+                // Kiểm tra xem đã có bản ghi lương trước đó chưa (để giữ nguyên khen thưởng/phạt nếu HR đã thiết lập)
+                $existingPayroll = Payroll::where('employee_id', $emp->id)
+                    ->where('month', $month)
+                    ->where('year', $year)
+                    ->first();
+                $bonus = $existingPayroll ? (float)$existingPayroll->bonus : 0.0;
+                $bonusNote = $existingPayroll ? $existingPayroll->bonus_note : null;
+                $deduction = $existingPayroll ? (float)$existingPayroll->deduction : 0.0;
+                $deductionNote = $existingPayroll ? $existingPayroll->deduction_note : null;
+
+                // Lương thực lĩnh Net = (Lương ngày công + Phụ cấp + Tiền OT + Tiền Thưởng) - (Phạt đi muộn + Khấu trừ vi phạm + BHXH + Thuế)
+                $netSalary = round(max(0, $actualBase + $allowance + $overtimePay + $bonus - $latePenalty - $deduction - $insurance - $tax), -3);
 
                 Payroll::updateOrCreate(
                     [
@@ -236,19 +250,73 @@ class PayrollController extends Controller
                         'overtime_hours' => $overtimeHours,
                         'overtime_pay' => $overtimePay,
                         'allowance' => $allowance,
+                        'bonus' => $bonus,
+                        'bonus_note' => $bonusNote,
                         'late_penalty' => $latePenalty,
+                        'deduction' => $deduction,
+                        'deduction_note' => $deductionNote,
                         'insurance' => $insurance,
                         'tax' => $tax,
                         'net_salary' => $netSalary,
-                        'status' => 'confirmed',
+                        'status' => $existingPayroll ? $existingPayroll->status : 'confirmed',
                         'paid_at' => Carbon::create($year, $month, 5)->addMonth(),
-                        'note' => 'Tính tự động áp dụng biểu phí và hệ số lương 2026',
+                        'note' => $existingPayroll ? $existingPayroll->note : 'Tính tự động áp dụng biểu phí và hệ số lương 2026',
                     ]
                 );
             }
 
             return $employees->count();
         });
+    }
+
+    /**
+     * HR điều chỉnh các khoản thưởng, phạt và ghi chú cho từng nhân sự
+     */
+    public function updateRecord(Request $request, $id)
+    {
+        $payroll = Payroll::with('employee')->findOrFail($id);
+
+        $validated = $request->validate([
+            'bonus' => 'nullable|numeric|min:0',
+            'bonus_note' => 'nullable|string|max:255',
+            'deduction' => 'nullable|numeric|min:0',
+            'deduction_note' => 'nullable|string|max:255',
+            'status' => 'nullable|string|in:draft,confirmed,paid',
+            'note' => 'nullable|string|max:500',
+        ]);
+
+        $bonus = (float)($validated['bonus'] ?? 0);
+        $deduction = (float)($validated['deduction'] ?? 0);
+        $bonusNote = $validated['bonus_note'] ?? null;
+        $deductionNote = $validated['deduction_note'] ?? null;
+        $status = $validated['status'] ?? $payroll->status;
+        $note = $validated['note'] ?? $payroll->note;
+
+        // Tính lại lương thực lĩnh Net:
+        $actualBase = ($payroll->base_salary / max(1, $payroll->standard_days)) * $payroll->actual_days;
+        $netSalary = round(max(0, $actualBase + $payroll->allowance + $payroll->overtime_pay + $bonus - $payroll->late_penalty - $deduction - $payroll->insurance - $payroll->tax), -3);
+
+        $payroll->update([
+            'bonus' => $bonus,
+            'bonus_note' => $bonusNote,
+            'deduction' => $deduction,
+            'deduction_note' => $deductionNote,
+            'net_salary' => $netSalary,
+            'status' => $status,
+            'note' => $note,
+            'paid_at' => ($status === 'paid' && !$payroll->paid_at) ? now() : $payroll->paid_at,
+        ]);
+
+        AuditLog::record(
+            'UPDATE',
+            'Payroll',
+            "Quản trị viên " . Auth::user()->name . " đã cập nhật thưởng/phạt cho nhân sự {$payroll->employee->full_name} (Tháng {$payroll->month}/{$payroll->year}): Thưởng: +" . number_format($bonus, 0, ',', '.') . " ₫, Khấu trừ: -" . number_format($deduction, 0, ',', '.') . " ₫",
+            $payroll->id,
+            null,
+            $validated
+        );
+
+        return back()->with('success', "Đã cập nhật khen thưởng & khấu trừ vi phạm cho nhân viên {$payroll->employee->full_name} thành công! Lương thực lĩnh mới: " . number_format($netSalary, 0, ',', '.') . " ₫.");
     }
 
     /**
@@ -327,7 +395,7 @@ class PayrollController extends Controller
             fputcsv($handle, [
                 'STT', 'Mã NV', 'Họ và Tên', 'Phòng Ban', 'Chức Vụ',
                 'Lương Cơ Bản', 'Ngày Công Chuẩn', 'Ngày Đi Làm', 'Giờ OT',
-                'Tiền OT', 'Phụ Cấp', 'Khấu Trừ Muộn', 'Bảo Hiểm (10.5%)', 'Thuế TNCN', 'Thực Lĩnh (Net)'
+                'Tiền OT', 'Phụ Cấp', 'Khen Thưởng (+)', 'Lý Do Thưởng', 'Khấu Trừ Muộn', 'Khấu Trừ Phạt (-)', 'Lý Do Phạt', 'Bảo Hiểm (10.5%)', 'Thuế TNCN', 'Thực Lĩnh (Net)'
             ]);
 
             foreach ($payrolls as $idx => $p) {
@@ -343,7 +411,11 @@ class PayrollController extends Controller
                     $p->overtime_hours,
                     $p->overtime_pay,
                     $p->allowance,
+                    $p->bonus ?? 0,
+                    $p->bonus_note ?? '',
                     $p->late_penalty,
+                    $p->deduction ?? 0,
+                    $p->deduction_note ?? '',
                     $p->insurance,
                     $p->tax,
                     $p->net_salary,

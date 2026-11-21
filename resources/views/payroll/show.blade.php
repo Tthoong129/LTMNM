@@ -12,6 +12,9 @@
         <a href="{{ route('payrolls.index', ['month' => $payroll->month, 'year' => $payroll->year]) }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left me-1"></i>Quay lại bảng lương
         </a>
+        <button type="button" class="btn btn-warning btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#adjustModalShow">
+            <i class="bi bi-award me-1"></i>Điều chỉnh Thưởng / Phạt
+        </button>
         <a href="{{ route('payrolls.print', $payroll->id) }}" target="_blank" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
             <i class="bi bi-printer me-1"></i>In Phiếu Lương A4
         </a>
@@ -90,6 +93,19 @@
                                     <td class="text-muted">5. Làm thêm ngoài giờ (OT):</td>
                                     <td class="text-end text-success fw-semibold">+{{ $payroll->formatted_overtime_pay }}</td>
                                 </tr>
+                                <tr>
+                                    <td class="text-muted">6. Khen thưởng / KPI / Dự án:</td>
+                                    <td class="text-end text-success fw-semibold">
+                                        @if($payroll->bonus > 0)
+                                            +{{ $payroll->formatted_bonus }}
+                                            @if($payroll->bonus_note)
+                                                <div class="text-muted small fw-normal">({{ $payroll->bonus_note }})</div>
+                                            @endif
+                                        @else
+                                            <span class="text-muted">0 ₫</span>
+                                        @endif
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -127,6 +143,19 @@
                                         {{ $payroll->tax > 0 ? '-' . $payroll->formatted_tax : '0 ₫' }}
                                     </td>
                                 </tr>
+                                <tr>
+                                    <td class="text-muted">6. Khấu trừ vi phạm / Trừ khác:</td>
+                                    <td class="text-end text-danger fw-semibold">
+                                        @if($payroll->deduction > 0)
+                                            -{{ $payroll->formatted_deduction }}
+                                            @if($payroll->deduction_note)
+                                                <div class="text-muted small fw-normal">({{ $payroll->deduction_note }})</div>
+                                            @endif
+                                        @else
+                                            <span class="text-muted">0 ₫</span>
+                                        @endif
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -159,6 +188,80 @@
                     <p class="mb-0 text-dark fw-bold">{{ $payroll->employee->full_name }}</p>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Điều chỉnh Thưởng & Phạt Vi Phạm -->
+<div class="modal fade" id="adjustModalShow" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-start border-0 shadow">
+            <form action="{{ route('payrolls.updateRecord', $payroll->id) }}" method="POST">
+                @csrf
+                <div class="modal-header bg-light">
+                    <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bi bi-award text-warning"></i>
+                        <span>Điều chỉnh Thưởng & Phạt: {{ $payroll->employee->full_name }}</span>
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="p-2 mb-3 bg-light rounded small border">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Mã NV / Chức danh:</span>
+                            <span class="fw-semibold text-dark">{{ $payroll->employee->employee_code }} • {{ $payroll->employee->position->title ?? 'N/A' }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Lương cơ bản / Ngày công:</span>
+                            <span class="fw-semibold text-dark">{{ $payroll->formatted_base_salary }} ({{ $payroll->actual_days }}/{{ $payroll->standard_days }} công)</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Thực lĩnh hiện tại:</span>
+                            <span class="fw-bold text-success">{{ $payroll->formatted_net_salary }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Khen thưởng -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-success d-flex align-items-center gap-1">
+                            <i class="bi bi-plus-circle"></i> Tiền khen thưởng / Thưởng KPI / Dự án (VNĐ)
+                        </label>
+                        <input type="number" name="bonus" value="{{ old('bonus', (int)$payroll->bonus) }}" class="form-control form-control-sm" placeholder="0" min="0" step="50000">
+                        <input type="text" name="bonus_note" value="{{ old('bonus_note', $payroll->bonus_note) }}" class="form-control form-control-sm mt-1" placeholder="Lý do thưởng (ví dụ: Vượt KPI, Thưởng nóng dự án...)">
+                    </div>
+
+                    <!-- Khấu trừ vi phạm -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-danger d-flex align-items-center gap-1">
+                            <i class="bi bi-dash-circle"></i> Khấu trừ kỷ luật / Phạt vi phạm quy định (VNĐ)
+                        </label>
+                        <input type="number" name="deduction" value="{{ old('deduction', (int)$payroll->deduction) }}" class="form-control form-control-sm" placeholder="0" min="0" step="50000">
+                        <input type="text" name="deduction_note" value="{{ old('deduction_note', $payroll->deduction_note) }}" class="form-control form-control-sm mt-1" placeholder="Lý do phạt (ví dụ: Vi phạm quy định an toàn, làm hỏng tài sản...)">
+                    </div>
+
+                    <!-- Trạng thái chi trả -->
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold text-muted">Trạng thái phiếu:</label>
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="confirmed" {{ $payroll->status == 'confirmed' ? 'selected' : '' }}>Đã chốt lương</option>
+                                <option value="paid" {{ $payroll->status == 'paid' ? 'selected' : '' }}>Đã chuyển khoản</option>
+                                <option value="draft" {{ $payroll->status == 'draft' ? 'selected' : '' }}>Bản nháp</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold text-muted">Ghi chú phiếu lương:</label>
+                            <input type="text" name="note" value="{{ old('note', $payroll->note) }}" class="form-control form-control-sm" placeholder="Ghi chú thêm...">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2 bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">
+                        <i class="bi bi-check-lg me-1"></i> Lưu & Cập nhật Thực Lĩnh
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

@@ -88,6 +88,17 @@
                                 <td class="text-muted">Làm thêm giờ (OT {{ $payroll->overtime_hours }}h):</td>
                                 <td class="text-end text-success fw-semibold">+{{ $payroll->formatted_overtime_pay }}</td>
                             </tr>
+                            @if($payroll->bonus > 0)
+                            <tr>
+                                <td class="text-muted">Khen thưởng / Thưởng dự án:</td>
+                                <td class="text-end text-success fw-semibold">
+                                    +{{ $payroll->formatted_bonus }}
+                                    @if($payroll->bonus_note)
+                                        <div class="text-muted small fw-normal">({{ $payroll->bonus_note }})</div>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>
@@ -125,6 +136,17 @@
                                     {{ $payroll->tax > 0 ? '-' . $payroll->formatted_tax : '0 ₫' }}
                                 </td>
                             </tr>
+                            @if($payroll->deduction > 0)
+                            <tr>
+                                <td class="text-muted">Khấu trừ vi phạm / Trừ khác:</td>
+                                <td class="text-end text-danger fw-semibold">
+                                    -{{ $payroll->formatted_deduction }}
+                                    @if($payroll->deduction_note)
+                                        <div class="text-muted small fw-normal">({{ $payroll->deduction_note }})</div>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>

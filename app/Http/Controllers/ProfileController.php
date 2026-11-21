@@ -23,17 +23,7 @@ class ProfileController extends Controller
             return redirect()->route('dashboard')->with('error', 'Tài khoản chưa được liên kết hồ sơ nhân sự.');
         }
 
-        $pendingRequest = ProfileChangeRequest::where('employee_id', $employee->id)
-            ->where('status', 'pending')
-            ->first();
-
-        $recentRequests = ProfileChangeRequest::where('employee_id', $employee->id)
-            ->with('reviewer')
-            ->latest()
-            ->take(5)
-            ->get();
-
-        return view('profile.show', compact('user', 'employee', 'pendingRequest', 'recentRequests'));
+        return view('profile.show', compact('user', 'employee'));
     }
 
     /**
@@ -48,11 +38,7 @@ class ProfileController extends Controller
             return redirect()->route('dashboard')->with('error', 'Tài khoản chưa được liên kết hồ sơ nhân sự.');
         }
 
-        $pendingRequest = ProfileChangeRequest::where('employee_id', $employee->id)
-            ->where('status', 'pending')
-            ->first();
-
-        return view('profile.edit', compact('user', 'employee', 'pendingRequest'));
+        return view('profile.edit', compact('user', 'employee'));
     }
 
     /**
@@ -99,7 +85,8 @@ class ProfileController extends Controller
     }
 
     /**
-     * Cập nhật hồ sơ cá nhân (Chuyển sang quy trình gửi yêu cầu HR duyệt)
+     * Cập nhật thông tin hồ sơ cá nhân trực tiếp (Self-Service Direct Update)
+     * Người dùng tự cập nhật số điện thoại, quê quán, nơi ở, tài khoản ngân hàng và liên hệ khẩn cấp
      */
     public function update(Request $request)
     {
@@ -110,17 +97,61 @@ class ProfileController extends Controller
             return redirect()->route('dashboard')->with('error', 'Tài khoản chưa được liên kết hồ sơ nhân sự.');
         }
 
-        // Cập nhật avatar nếu có gửi kèm file
-        if ($request->hasFile('avatar_file') || $request->filled('avatar')) {
-            $this->updateAvatar($request);
+        $request->validate([
+            'phone' => 'nullable|string|max:20',
+            'hometown' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'bank_name' => 'nullable|string|max:100',
+            'bank_account_number' => 'nullable|string|max:50',
+            'emergency_contact_name' => 'nullable|string|max:100',
+            'emergency_contact_phone' => 'nullable|string|max:20',
+            'emergency_contact_relation' => 'nullable|string|max:50',
+            'avatar_file' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'avatar' => 'nullable|string|max:500',
+        ], [
+            'avatar_file.image' => 'File tải lên phải là hình ảnh hợp lệ.',
+            'avatar_file.max' => 'Dung lượng ảnh đại diện không quá 2MB.',
+        ]);
+
+        // Cập nhật avatar nếu có gửi kèm file hoặc URL
+        if ($request->hasFile('avatar_file')) {
+            $file = $request->file('avatar_file');
+            $uploadDir = public_path('uploads/avatars');
+            if (!file_exists($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $file->move($uploadDir, $fileName);
+            $avatarPath = 'uploads/avatars/' . $fileName;
+            $employee->avatar = $avatarPath;
+            $user->avatar = $avatarPath;
+            $user->save();
+        } elseif ($request->filled('avatar')) {
+            $employee->avatar = $request->avatar;
+            $user->avatar = $request->avatar;
+            $user->save();
         }
 
-        // Nếu có trường thông tin cá nhân thì chuyển qua store của ProfileChangeRequestController
-        if ($request->hasAny(['phone', 'address', 'hometown', 'bank_name', 'bank_account_number', 'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relation'])) {
-            return app(ProfileChangeRequestController::class)->store($request);
-        }
+        $employee->phone = $request->input('phone');
+        $employee->hometown = $request->input('hometown');
+        $employee->address = $request->input('address');
+        $employee->bank_name = $request->input('bank_name');
+        $employee->bank_account_number = $request->input('bank_account_number');
+        $employee->emergency_contact_name = $request->input('emergency_contact_name');
+        $employee->emergency_contact_phone = $request->input('emergency_contact_phone');
+        $employee->emergency_contact_relation = $request->input('emergency_contact_relation');
+        $employee->save();
 
-        return redirect()->route('profile.show')->with('success', 'Thông tin đã được lưu.');
+        AuditLog::record(
+            'UPDATE',
+            'EmployeeProfile',
+            "Nhân viên {$employee->full_name} ({$employee->employee_code}) đã tự cập nhật thông tin hồ sơ cá nhân thành công.",
+            $employee->id,
+            null,
+            $request->except(['_token', 'avatar_file', 'current_password', 'new_password'])
+        );
+
+        return redirect()->route('profile.show')->with('success', 'Thông tin hồ sơ cá nhân của bạn đã được lưu và cập nhật thành công!');
     }
 
     /**
