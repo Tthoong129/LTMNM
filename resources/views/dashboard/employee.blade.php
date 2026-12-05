@@ -5,436 +5,409 @@
 @section('content')
 @php
     $hour = (int) date('H');
-    if ($hour < 12) {
-        $greeting = 'Chào buổi sáng';
-    } elseif ($hour < 18) {
-        $greeting = 'Chào buổi chiều';
-    } else {
-        $greeting = 'Chào buổi tối';
-    }
+    $greeting = $hour < 12 ? 'Chào buổi sáng' : ($hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối');
+    $attendedDays = $recentAttendances->map(fn ($a) => $a->date->format('Y-m-d'))->values()->all();
 @endphp
 
-<!-- 1. HERO PROFILE & CORPORATE SMART CHECK-IN WIDGET -->
-<div class="card mb-4 border-0 shadow-sm" style="border-radius: 16px; background: #ffffff;">
-    <div class="card-body p-3.5 p-md-4">
-        <div class="row align-items-center g-3">
-            <!-- Left: Profile Info -->
-            <div class="col-lg-7">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="position-relative">
-                        <img src="{{ $employee->avatar_url }}" alt="{{ $employee->full_name }}" class="rounded-circle border" style="width: 56px; height: 56px; object-fit: cover; border-width: 2px !important;">
-                        <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-white rounded-circle" style="width: 12px; height: 12px;" title="Tài khoản đang hoạt động"></span>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                            <span class="badge bg-light text-dark border px-2 py-0.5 font-monospace fw-semibold" style="font-size: 0.72rem;">{{ $employee->employee_code }}</span>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 0.72rem;">{{ $employee->department->name ?? 'Phòng ban' }}</span>
-                            {!! $employee->status_badge !!}
-                        </div>
-                        <h4 class="fw-bold text-dark mb-1">
-                            {{ $greeting }}, {{ $employee->full_name }}
-                        </h4>
-                        <div class="text-secondary small">
-                            <span>{{ $employee->position->title ?? 'Chuyên viên' }}</span>
-                            <span class="text-muted mx-1.5">&bull;</span>
-                            <span>Quản lý: <strong class="text-dark">{{ $employee->manager->full_name ?? 'Ban Giám Đốc' }}</strong></span>
-                            <span class="text-muted mx-1.5">&bull;</span>
-                            <span>{{ $employee->contract_type }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Action Links -->
-                <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-                    <a href="{{ route('leaves.my') }}" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1.5 shadow-sm px-3">
-                        <i class="bi bi-calendar-plus"></i>
-                        <span>Đơn nghỉ phép</span>
-                    </a>
-                    <a href="{{ route('adjustments.my') }}" class="btn btn-sm btn-outline-secondary bg-white d-flex align-items-center gap-1.5 shadow-sm px-3">
-                        <i class="bi bi-clock-history"></i>
-                        <span>Bổ sung công</span>
-                    </a>
-                    <a href="{{ route('payrolls.my') }}" class="btn btn-sm btn-outline-secondary bg-white d-flex align-items-center gap-1.5 shadow-sm px-3">
-                        <i class="bi bi-receipt"></i>
-                        <span>Phiếu lương</span>
-                    </a>
-                    <a href="{{ route('profile.show') }}" class="btn btn-sm btn-outline-secondary bg-white d-flex align-items-center gap-1.5 shadow-sm px-3">
-                        <i class="bi bi-person"></i>
-                        <span>Hồ sơ</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Right: Corporate Smart Check-in Widget (Chuẩn Base.vn / Workday) -->
-            <div class="col-lg-5">
-                <div class="p-3.5 rounded-3 border" style="background-color: #f8fafc; border-color: #e2e8f0 !important;">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <div class="text-secondary small fw-medium">
-                            {{ \Carbon\Carbon::now()->translatedFormat('l, d/m/Y') }}
-                        </div>
-                        <div class="font-monospace fw-bold text-dark fs-6" id="empLiveClock">
-                            --:--:--
-                        </div>
-                    </div>
-
-                    <div class="d-flex align-items-center justify-content-between py-1.5 border-top border-bottom border-light-subtle mb-3">
-                        <span class="small text-muted">Ca làm việc:</span>
-                        <span class="small fw-semibold text-dark">08:00 - 17:30 (Chuẩn 8h)</span>
-                    </div>
-
-                    <!-- Attendance Action State -->
-                    @if(!$todayAttendance || !$todayAttendance->check_in)
-                        <!-- State 1: Chưa vào ca -->
-                        <div class="d-flex flex-column gap-2">
-                            <button type="button" class="btn btn-primary w-100 py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm" id="btnEmpCheckIn" onclick="openAttendanceModal('checkin')">
-                                <i class="bi bi-box-arrow-in-right fs-5"></i>
-                                <span>Vào ca làm việc</span>
-                            </button>
-                            <div class="text-center text-muted small" style="font-size: 0.73rem;">
-                                Chụp ảnh camera &bull; Tải ảnh minh chứng &bull; Điểm danh nhanh
-                            </div>
-                        </div>
-                    @elseif($todayAttendance->check_in && !$todayAttendance->check_out)
-                        <!-- State 2: Đang trong ca làm việc -->
-                        <div class="d-flex flex-column gap-2">
-                            <div class="p-2.5 rounded bg-success-subtle border border-success-subtle d-flex align-items-center justify-content-between">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 8px; height: 8px;"></span>
-                                    <span class="small fw-semibold text-success">Đang trong ca làm việc</span>
-                                </div>
-                                <span class="badge bg-success text-white font-monospace">Vào lúc {{ substr($todayAttendance->check_in, 0, 5) }}</span>
-                            </div>
-
-                            <button type="button" class="btn btn-warning w-100 py-2.5 fw-semibold text-dark d-flex align-items-center justify-content-center gap-2 shadow-sm" id="btnEmpCheckOut" onclick="openAttendanceModal('checkout')">
-                                <i class="bi bi-box-arrow-right fs-5"></i>
-                                <span>Tan ca (Check-out)</span>
-                            </button>
-                            <div class="text-center text-muted small" style="font-size: 0.73rem;">
-                                Quy định tan ca: 17:30 &bull; Bấm xác nhận khi kết thúc giờ làm
-                            </div>
-                        </div>
-                    @else
-                        <!-- State 3: Đã hoàn tất ca hôm nay -->
-                        <div class="p-3 rounded bg-success-subtle border border-success-subtle text-center">
-                            <div class="text-success fw-bold d-flex align-items-center justify-content-center gap-1.5 mb-1">
-                                <i class="bi bi-check-circle-fill fs-5"></i>
-                                <span>Đã hoàn thành ca hôm nay</span>
-                            </div>
-                            <div class="text-secondary small mb-2" style="font-size: 0.78rem;">
-                                Vào ca: <strong class="text-dark">{{ substr($todayAttendance->check_in, 0, 5) }}</strong> &bull; 
-                                Tan ca: <strong class="text-dark">{{ substr($todayAttendance->check_out, 0, 5) }}</strong> &bull; 
-                                Tổng: <strong class="text-primary">{{ $todayAttendance->work_hours }}h</strong>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-outline-secondary bg-white px-3" onclick="openAttendanceModal('checkout')">
-                                <i class="bi bi-arrow-repeat me-1"></i>Cập nhật lại giờ ra
-                            </button>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="fw-bold mb-0">Không gian cá nhân</h4>
+    <span class="text-muted small">{{ \Carbon\Carbon::now()->translatedFormat('l, d/m/Y') }}</span>
 </div>
 
-<!-- 2. FOUR CORE PERSONAL METRICS -->
-<div class="row g-3 mb-4">
-    <!-- Metric 1: Công tháng -->
-    <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
-            <div class="card-body p-3.5">
-                <div class="d-flex align-items-center justify-content-between text-muted small mb-1">
-                    <span>Công tháng thực tế</span>
-                    <span class="badge bg-primary-subtle text-primary p-1.5 rounded-circle"><i class="bi bi-calendar-check"></i></span>
+<div class="row g-4 align-items-start">
+    {{-- Main Left Column --}}
+    <div class="col-xl-8">
+
+        {{-- Signature Indigo Welcome & Check-in Hero Banner --}}
+        <div class="hrm-hero-banner mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-md-7">
+                    <h4 class="fw-bold text-white mb-2">{{ $greeting }}, {{ $employee->full_name }}!</h4>
+                    <p class="mb-3" style="color: rgba(255, 255, 255, 0.86); font-size: 0.86rem; line-height: 1.6;">
+                        Ca làm việc hôm nay: <strong class="text-white tabular-nums">{{ $shiftConfig['start'] }} &ndash; {{ $shiftConfig['end'] }}</strong>.
+                        @if($employee->is_attendance_exempt)
+                            Tài khoản thuộc diện <strong>Miễn chấm công</strong> (tự động tính đủ công chuẩn).
+                        @elseif($todayAttendance && $todayAttendance->check_in && !$todayAttendance->check_out)
+                            Bạn đã vào ca lúc <strong class="text-white tabular-nums">{{ substr($todayAttendance->check_in, 0, 5) }}</strong>.
+                        @elseif($todayAttendance && $todayAttendance->check_out)
+                            Đã hoàn thành ca hôm nay ({{ substr($todayAttendance->check_in, 0, 5) }} &ndash; {{ substr($todayAttendance->check_out, 0, 5) }}).
+                        @else
+                            Chúc bạn một ngày làm việc thật nhiều năng lượng!
+                        @endif
+                    </p>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        @if(!$todayAttendance || !$todayAttendance->check_in)
+                            <button type="button" class="btn btn-amber btn-pill btn-sm py-2 px-4"
+                                id="btnEmpCheckIn" onclick="openAttendanceModal('checkin')">
+                                Vào ca ngay
+                            </button>
+                        @elseif($todayAttendance->check_in && !$todayAttendance->check_out)
+                            <button type="button" class="btn btn-amber btn-pill btn-sm py-2 px-4"
+                                id="btnEmpCheckOut" onclick="openAttendanceModal('checkout')">
+                                Tan ca (Check-out)
+                            </button>
+                        @else
+                            <button type="button" class="btn btn-sm btn-pill py-2 px-3"
+                                style="background: rgba(255, 255, 255, 0.22); color: #ffffff; border: none;"
+                                onclick="openAttendanceModal('checkout')">
+                                Cập nhật giờ ra
+                            </button>
+                        @endif
+
+                        <a href="{{ route('leaves.my') }}" class="btn btn-sm btn-pill py-2 px-3"
+                            style="background: rgba(255, 255, 255, 0.16); color: #ffffff; border: none;">
+                            Xin nghỉ phép
+                        </a>
+                        <a href="{{ route('adjustments.my') }}" class="btn btn-sm btn-pill py-2 px-3"
+                            style="background: rgba(255, 255, 255, 0.16); color: #ffffff; border: none;">
+                            Bổ sung công
+                        </a>
+                    </div>
                 </div>
-                <div class="fs-4 fw-bold text-dark">{{ $workDaysCount }} <span class="fs-6 fw-normal text-muted">/ 22 ngày</span></div>
-                <div class="progress mt-2" style="height: 5px;">
-                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ min(100, round(($workDaysCount / 22) * 100)) }}%"></div>
+
+                <div class="col-md-5 d-none d-md-flex flex-column align-items-end justify-content-center">
+                    <img src="{{ asset('images/hero-employee-work.jpg') }}" alt="Employee Workspace" class="hrm-hero-art" style="height: 145px;">
+                    <div class="d-inline-flex align-items-center gap-2 mt-1 px-3 py-1"
+                        style="background: rgba(255, 255, 255, 0.18); border-radius: 999px; font-size: 0.78rem;">
+                        <span class="font-monospace fw-bold tabular-nums text-white" id="empLiveClock">--:--:--</span>
+                        <span style="opacity: 0.6;">&middot;</span>
+                        <span style="color: #fde68a;">
+                            @if($todayAttendance && $todayAttendance->check_in && !$todayAttendance->check_out)
+                                Đang trong ca
+                            @elseif($todayAttendance && $todayAttendance->check_out)
+                                {{ $todayAttendance->work_duration_label }}
+                            @else
+                                Sẵn sàng vào ca
+                            @endif
+                        </span>
+                    </div>
                 </div>
-                <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Đạt {{ min(100, round(($workDaysCount / 22) * 100)) }}% định mức</small>
             </div>
         </div>
-    </div>
 
-    <!-- Metric 2: Phép năm -->
-    <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
-            <div class="card-body p-3.5">
-                <div class="d-flex align-items-center justify-content-between text-muted small mb-1">
-                    <span>Phép năm còn lại</span>
-                    <span class="badge bg-success-subtle text-success p-1.5 rounded-circle"><i class="bi bi-umbrella"></i></span>
-                </div>
-                <div class="fs-4 fw-bold text-success">{{ $employee->remaining_annual_leave_days }} <span class="fs-6 fw-normal text-muted">/ {{ $employee->annual_leave_total }} ngày</span></div>
-                <div class="text-muted small mt-2" style="font-size: 0.72rem;">Nghỉ phép hưởng 100% lương</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Metric 3: Kỷ luật chuyên cần -->
-    <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
-            <div class="card-body p-3.5">
-                <div class="d-flex align-items-center justify-content-between text-muted small mb-1">
-                    <span>Kỷ luật chuyên cần</span>
-                    <span class="badge bg-warning-subtle text-warning-emphasis p-1.5 rounded-circle"><i class="bi bi-alarm"></i></span>
-                </div>
-                @if($lateDaysCount == 0)
-                    <div class="fs-4 fw-bold text-success">100% Đúng giờ</div>
-                    <small class="text-success d-block mt-2" style="font-size: 0.72rem;">Không đi muộn trong tháng này</small>
+        {{-- Unified Metrics Ribbon --}}
+        <div class="hrm-metrics-bar mb-4">
+            <div class="hrm-metric-item">
+                <div class="text-muted small mb-1">Công tháng này</div>
+                @if($employee->is_attendance_exempt)
+                    <div class="fs-4 fw-bold text-dark tabular-nums">22<span class="fs-6 fw-normal text-muted"> / 22</span></div>
+                    <div class="text-muted mt-1" style="font-size: 0.73rem;">Miễn chấm công</div>
                 @else
-                    <div class="fs-4 fw-bold text-warning-emphasis">{{ $lateDaysCount }} <span class="fs-6 fw-normal text-muted">lần muộn</span></div>
-                    <small class="text-danger d-block mt-2" style="font-size: 0.72rem;">Tổng {{ $totalLateMinutes }} phút cần giải trình</small>
+                    <div class="fs-4 fw-bold tabular-nums" style="color: var(--hrm-primary);">{{ $workDaysCount }}<span class="fs-6 fw-normal text-muted"> / 22</span></div>
+                    <div class="text-muted mt-1" style="font-size: 0.73rem;">Đạt {{ min(100, round(($workDaysCount / 22) * 100)) }}% định mức</div>
                 @endif
             </div>
-        </div>
-    </div>
 
-    <!-- Metric 4: Lương cơ sở -->
-    <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
-            <div class="card-body p-3.5">
-                <div class="d-flex align-items-center justify-content-between text-muted small mb-1">
-                    <span>Lương cơ sở HĐLĐ</span>
-                    <span class="badge bg-info-subtle text-info p-1.5 rounded-circle"><i class="bi bi-cash"></i></span>
-                </div>
-                <div class="fs-5 fw-bold text-dark mt-1">{{ $employee->formatted_salary }}</div>
-                <a href="{{ route('payrolls.my') }}" class="small text-primary text-decoration-none d-inline-block mt-2" style="font-size: 0.75rem;">
-                    Bảng lương chi tiết &rarr;
-                </a>
+            <div class="hrm-metric-item">
+                <div class="text-muted small mb-1">Phép năm còn</div>
+                <div class="fs-4 fw-bold text-dark tabular-nums">{{ $employee->remaining_annual_leave_days }}<span class="fs-6 fw-normal text-muted"> / {{ $employee->annual_leave_total }}</span></div>
+                <div class="text-muted mt-1" style="font-size: 0.73rem;">Hưởng 100% lương</div>
             </div>
-        </div>
-    </div>
-</div>
 
-<!-- 3. WEEKLY WORK SCHEDULE STRIP (Thứ 2 đến Thứ 6) -->
-<div class="card mb-4 border-0 shadow-sm" style="border-radius: 14px;">
-    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-        <div class="fw-bold text-dark">Tiến Độ Tuần Này</div>
-        <span class="text-muted small">Định mức 8.0 giờ / ngày</span>
-    </div>
-    <div class="card-body p-3">
-        <div class="row g-2 text-center">
-            @foreach($weeklyDays as $wDay)
-                @php
-                    $isToday = $wDay['is_today'];
-                    $att = $wDay['attendance'];
-                @endphp
-                <div class="col">
-                    <div class="p-2.5 rounded-3 border h-100 {{ $isToday ? 'bg-primary-subtle bg-opacity-25 border-primary' : ($att ? 'bg-white' : 'bg-light bg-opacity-50') }}">
-                        <div class="small fw-bold {{ $isToday ? 'text-primary' : 'text-dark' }} mb-0.5">
+            <div class="hrm-metric-item">
+                <div class="text-muted small mb-1">Chuyên cần</div>
+                @if($employee->is_attendance_exempt)
+                    <div class="fs-5 fw-bold text-dark mt-1">Đủ công</div>
+                    <div class="text-muted mt-1" style="font-size: 0.73rem;">Không tính đi muộn</div>
+                @elseif($lateDaysCount == 0)
+                    <div class="fs-4 fw-bold tabular-nums" style="color: #169c5b;">100%</div>
+                    <div class="text-muted mt-1" style="font-size: 0.73rem;">Không đi muộn tháng này</div>
+                @else
+                    <div class="fs-4 fw-bold tabular-nums" style="color: #f59e0b;">{{ $lateDaysCount }} lần</div>
+                    <div class="text-muted mt-1" style="font-size: 0.73rem;">Tổng {{ $totalLateMinutes }} phút</div>
+                @endif
+            </div>
+
+            <a href="{{ route('payrolls.my') }}" class="hrm-metric-item">
+                <div class="text-muted small mb-1">Lương cơ sở</div>
+                <div class="fs-5 fw-bold text-dark tabular-nums mt-1">{{ $employee->formatted_salary }}</div>
+                <div class="mt-1 fw-semibold" style="font-size: 0.74rem; color: var(--hrm-primary);">Phiếu lương &rarr;</div>
+            </a>
+        </div>
+
+        {{-- Weekly Progress Seamless Card --}}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Tiến độ tuần này</span>
+                <span class="text-muted small fw-normal">Định mức 8.0 giờ / ngày</span>
+            </div>
+            <div class="hrm-metrics-bar rounded-0" style="box-shadow: none;">
+                @foreach($weeklyDays as $wDay)
+                    @php
+                        $isToday = $wDay['is_today'];
+                        $att = $wDay['attendance'];
+                    @endphp
+                    <div class="hrm-metric-item py-3 text-center" style="{{ $isToday ? 'background-color: #f5f6fe;' : '' }}">
+                        <div class="small fw-bold mb-0" style="text-transform: capitalize; color: {{ $isToday ? 'var(--hrm-primary)' : 'var(--hrm-ink)' }};">
                             {{ $wDay['date']->locale('vi')->isoFormat('dddd') }}
                         </div>
-                        <div class="text-muted small mb-2" style="font-size: 0.72rem;">
-                            {{ $wDay['date']->format('d/m') }}
-                        </div>
+                        <div class="text-muted mb-2 tabular-nums" style="font-size: 0.72rem;">{{ $wDay['date']->format('d/m') }}</div>
 
                         @if($att && $att->check_in)
-                            <span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2 d-block text-truncate" style="font-size: 0.7rem;">
-                                {{ substr($att->check_in, 0, 5) }} ({{ $att->work_hours }}h)
-                            </span>
+                            <span class="hrm-chip hrm-chip-mint tabular-nums">{{ substr($att->check_in, 0, 5) }}</span>
                         @elseif($isToday)
-                            <span class="badge bg-primary text-white py-1 px-2 d-block" style="font-size: 0.7rem;">
-                                Hôm nay
-                            </span>
+                            <span class="hrm-chip hrm-chip-indigo">Hôm nay</span>
                         @elseif($wDay['is_past'])
-                            <span class="badge bg-secondary-subtle text-secondary py-1 px-2 d-block" style="font-size: 0.7rem;">
-                                Nghỉ
-                            </span>
+                            <span class="text-muted" style="font-size: 0.74rem;">Nghỉ</span>
                         @else
-                            <span class="text-muted small d-block py-0.5" style="font-size: 0.7rem;">
-                                08:00 - 17:30
-                            </span>
+                            <span class="text-muted tabular-nums" style="font-size: 0.73rem;">{{ $shiftConfig['start'] }}&ndash;{{ $shiftConfig['end'] }}</span>
                         @endif
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</div>
-
-<!-- 4. TWO MAIN BUSINESS COLUMNS -->
-<div class="row g-3 mb-4">
-    <!-- LEFT: RECENT ATTENDANCE HISTORY (5 NGÀY GẦN NHẤT) -->
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm h-100" style="border-radius: 14px;">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <div class="fw-bold text-dark">Lịch Sử Điểm Danh Gần Đây</div>
-                <a href="{{ route('attendance.my') }}" class="small text-primary text-decoration-none">
-                    Xem tất cả &rarr;
-                </a>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-custom align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Ngày</th>
-                                <th>Minh chứng</th>
-                                <th>Giờ vào</th>
-                                <th>Giờ ra</th>
-                                <th>Giờ công</th>
-                                <th>Trạng thái</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentAttendances as $rAtt)
-                                <tr>
-                                    <td>
-                                        <div class="fw-semibold text-dark">{{ $rAtt->date->format('d/m/Y') }}</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">{{ $rAtt->date->locale('vi')->isoFormat('dddd') }}</div>
-                                    </td>
-                                    <td>
-                                        @if($rAtt->photo_in)
-                                            <img src="{{ $rAtt->photo_in_url }}" alt="Snapshot" class="rounded-circle border shadow-sm" style="width: 28px; height: 28px; object-fit: cover; cursor: pointer;" onclick="viewAttendancePhoto('{{ $rAtt->photo_in_url }}', '{{ $employee->full_name }}', '{{ substr($rAtt->check_in, 0, 5) }}', '{{ $rAtt->date->format('d/m/Y') }}', '{{ $rAtt->location }}', '{{ $rAtt->device }}', '{{ $rAtt->ip_address }}', '')" title="Bấm xem ảnh minh chứng">
-                                        @else
-                                            <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 0.68rem;">1-Chạm</span>
-                                        @endif
-                                    </td>
-                                    <td class="font-monospace fw-medium">{{ $rAtt->check_in ? substr($rAtt->check_in, 0, 5) : '--:--' }}</td>
-                                    <td class="font-monospace fw-medium">{{ $rAtt->check_out ? substr($rAtt->check_out, 0, 5) : '--:--' }}</td>
-                                    <td>
-                                        <span class="badge bg-light text-dark border">{{ $rAtt->work_hours }}h</span>
-                                    </td>
-                                    <td>{!! $rAtt->status_badge !!}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted small">
-                                        Chưa có bản ghi điểm danh nào.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="card-footer bg-white border-top p-2.5 text-center">
-                <a href="{{ route('adjustments.my') }}" class="small text-decoration-none text-secondary">
-                    Quên điểm danh hoặc cần sửa công? <strong class="text-primary">Gửi giải trình tại đây</strong>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- RIGHT: LEAVE REQUESTS & TEAM MEMBERS -->
-    <div class="col-lg-5">
-        <!-- Card: Recent Leave Requests -->
-        <div class="card border-0 shadow-sm mb-3" style="border-radius: 14px;">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <div class="fw-bold text-dark">Đơn Nghỉ Phép Gần Đây</div>
-                <a href="{{ route('leaves.my') }}" class="small text-primary text-decoration-none">
-                    Xem tất cả &rarr;
-                </a>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-custom align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Loại phép</th>
-                                <th>Thời gian</th>
-                                <th>Trạng thái</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($myLeaves->take(3) as $lv)
-                                <tr>
-                                    <td>
-                                        <div class="fw-semibold text-dark">{{ $lv->type_label }}</div>
-                                        <div class="text-muted" style="font-size: 0.7rem;">{{ $lv->total_days }} ngày</div>
-                                    </td>
-                                    <td class="small fw-medium">
-                                        {{ $lv->start_date->format('d/m') }} - {{ $lv->end_date->format('d/m/Y') }}
-                                    </td>
-                                    <td>{!! $lv->status_badge !!}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" class="text-center py-3 text-muted small">
-                                        Chưa có đơn nghỉ phép nào.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card: Team Members (Đồng nghiệp cùng phòng ban) -->
-        <div class="card border-0 shadow-sm" style="border-radius: 14px;">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <div class="fw-bold text-dark">Đồng Nghiệp Trong Phòng</div>
-                <span class="badge bg-light text-secondary border">{{ $teammates->count() }} thành viên</span>
-            </div>
-            <div class="card-body p-3">
-                <div class="d-flex flex-column gap-2.5">
-                    @forelse($teammates as $mate)
-                        <div class="d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center gap-2.5">
-                                <img src="{{ $mate->avatar_url }}" alt="{{ $mate->full_name }}" class="rounded-circle border" style="width: 34px; height: 34px; object-fit: cover;">
-                                <div>
-                                    <div class="fw-semibold text-dark small">{{ $mate->full_name }}</div>
-                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $mate->position->title ?? 'Chuyên viên' }}</div>
-                                </div>
-                            </div>
-                            <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.68rem;">{{ $mate->employee_code }}</span>
-                        </div>
-                    @empty
-                        <div class="text-center text-muted small py-2">Chưa có thông tin đồng nghiệp.</div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- 5. COMPANY BULLETIN / ANNOUNCEMENTS -->
-@if($announcements->count() > 0)
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 14px;">
-        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-            <div class="fw-bold text-dark">Bảng Tin & Thông Báo Công Ty</div>
-            <span class="badge bg-primary text-white" style="font-size: 0.7rem;">Mới</span>
-        </div>
-        <div class="card-body p-3 p-md-4">
-            <div class="row g-3">
-                @foreach($announcements->take(2) as $ann)
-                    <div class="col-md-6">
-                        <div class="p-3 rounded-3 border h-100 bg-light bg-opacity-50">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.7rem;">{{ $ann->category }}</span>
-                                <span class="text-muted small" style="font-size: 0.72rem;">{{ $ann->created_at ? $ann->created_at->format('d/m/Y') : '18/11/2026' }}</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1.5">{{ $ann->title }}</h6>
-                            <p class="text-secondary small mb-0" style="line-height: 1.5;">
-                                {{ Str::limit($ann->content, 140) }}
-                            </p>
-                        </div>
                     </div>
                 @endforeach
             </div>
         </div>
-    </div>
-@endif
 
-<!-- INCLUDED ATTENDANCE MODALS -->
+        {{-- Recent Attendance Floating Rows --}}
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <h6 class="fw-bold mb-0">Lịch sử điểm danh gần đây</h6>
+                <a href="{{ route('attendance.my') }}" class="btn btn-primary btn-sm btn-pill">Xem tất cả</a>
+            </div>
+            <div class="table-responsive px-1">
+                <table class="table hrm-float-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Ngày</th>
+                            <th>Giờ vào / ra</th>
+                            <th>Giờ công</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Minh chứng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($recentAttendances as $rAtt)
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-dark tabular-nums">{{ $rAtt->date->format('d/m/Y') }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem; text-transform: capitalize;">{{ $rAtt->date->locale('vi')->isoFormat('dddd') }}</div>
+                                </td>
+                                <td class="tabular-nums fw-medium text-dark">
+                                    {{ $rAtt->check_in ? substr($rAtt->check_in, 0, 5) : '--:--' }}
+                                    <span class="text-muted mx-1">&ndash;</span>
+                                    {{ $rAtt->check_out ? substr($rAtt->check_out, 0, 5) : '--:--' }}
+                                </td>
+                                <td>
+                                    <span class="hrm-chip hrm-chip-indigo tabular-nums">{{ $rAtt->work_duration_label }}</span>
+                                </td>
+                                <td>{!! $rAtt->status_badge !!}</td>
+                                <td class="text-end">
+                                    @if($rAtt->photo_in)
+                                        <img src="{{ $rAtt->photo_in_url }}" alt="Snapshot" class="rounded-3"
+                                            style="width: 32px; height: 32px; object-fit: cover; cursor: pointer;"
+                                            onclick="viewAttendancePhoto('{{ $rAtt->photo_in_url }}', '{{ $employee->full_name }}', '{{ substr($rAtt->check_in, 0, 5) }}', '{{ $rAtt->date->format('d/m/Y') }}', '{{ $rAtt->location }}', '{{ $rAtt->device }}', '{{ $rAtt->ip_address }}', '')"
+                                            title="Bấm xem ảnh minh chứng">
+                                    @else
+                                        <span class="text-muted small">1-Chạm</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted small">Chưa có bản ghi điểm danh nào.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Announcements --}}
+        @if($announcements->count() > 0)
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Thông báo công ty</span>
+                    <a href="{{ route('announcements.index') }}" class="small text-decoration-none fw-semibold" style="color: var(--hrm-primary);">
+                        Xem tất cả &rarr;
+                    </a>
+                </div>
+                <div class="card-body py-2">
+                    @foreach($announcements->take(3) as $ann)
+                        <a href="{{ route('announcements.show', $ann->id) }}"
+                            class="d-block text-decoration-none py-3" style="{{ !$loop->last ? 'border-bottom: 1px solid var(--hrm-divider);' : '' }}">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                @if($ann->is_pinned)
+                                    <span class="hrm-chip hrm-chip-coral">Ghim</span>
+                                @endif
+                                <span class="hrm-chip hrm-chip-indigo">{{ $ann->category }}</span>
+                                <span class="text-muted small ms-auto tabular-nums">{{ ($ann->published_at ?? $ann->created_at)?->format('d/m/Y') }}</span>
+                            </div>
+                            <div class="fw-bold text-dark mb-1">{{ $ann->title }}</div>
+                            <p class="text-muted small mb-0">{{ Str::limit($ann->content, 130) }}</p>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+
+    {{-- Right Contextual Rail --}}
+    <div class="col-xl-4">
+
+        {{-- Mini Monthly Calendar --}}
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0" id="empCalMonthLabel">Tháng {{ \Carbon\Carbon::now()->format('m, Y') }}</h6>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-soft-indigo px-2 py-1" id="empCalPrev">&lsaquo;</button>
+                        <button type="button" class="btn btn-sm btn-soft-indigo px-2 py-1" id="empCalNext">&rsaquo;</button>
+                    </div>
+                </div>
+                <table class="hrm-mini-cal">
+                    <thead>
+                        <tr><th>CN</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th></tr>
+                    </thead>
+                    <tbody id="empCalBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Employee Profile Summary Card --}}
+        <div class="card mb-4">
+            <div class="card-body p-4 text-center">
+                <img src="{{ $employee->avatar_url }}" alt="{{ $employee->full_name }}" class="avatar-lg mb-3"
+                    style="box-shadow: 0 10px 24px -8px rgba(91, 92, 230, 0.3);">
+                <h6 class="fw-bold mb-0">{{ $employee->full_name }}</h6>
+                <div class="text-muted small mb-3">{{ $employee->position->title ?? 'Chuyên viên' }}</div>
+
+                <div class="d-flex justify-content-center gap-2 mb-4">
+                    <a href="{{ route('profile.show') }}" class="hrm-quick-circle" title="Hồ sơ cá nhân"><i class="bi bi-person"></i></a>
+                    <a href="{{ route('payrolls.my') }}" class="hrm-quick-circle" title="Phiếu lương"><i class="bi bi-wallet2"></i></a>
+                    <a href="{{ route('leaves.my') }}" class="hrm-quick-circle" title="Đơn nghỉ phép"><i class="bi bi-calendar-plus"></i></a>
+                </div>
+
+                <div class="text-start pt-3" style="border-top: 1px solid var(--hrm-divider); font-size: 0.81rem;">
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Mã nhân viên</span>
+                        <span class="fw-semibold text-dark font-monospace">{{ $employee->employee_code }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Phòng ban</span>
+                        <span class="fw-semibold text-dark">{{ $employee->department->name ?? '---' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Quản lý trực tiếp</span>
+                        <span class="fw-semibold text-dark">{{ $employee->manager->full_name ?? 'Ban Giám Đốc' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Recent Leaves --}}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Đơn nghỉ gần đây</span>
+                <a href="{{ route('leaves.my') }}" class="small text-decoration-none fw-semibold" style="color: var(--hrm-primary);">Tất cả &rarr;</a>
+            </div>
+            <div class="card-body py-2">
+                @forelse($myLeaves->take(3) as $lv)
+                    <div class="d-flex justify-content-between align-items-center py-2" style="{{ !$loop->last ? 'border-bottom: 1px solid var(--hrm-divider);' : '' }}">
+                        <div>
+                            <div class="fw-semibold text-dark small">{{ $lv->type_label }} ({{ $lv->total_days }} ngày)</div>
+                            <div class="text-muted tabular-nums" style="font-size: 0.72rem;">{{ $lv->start_date->format('d/m') }} &ndash; {{ $lv->end_date->format('d/m/Y') }}</div>
+                        </div>
+                        <div>{!! $lv->status_badge !!}</div>
+                    </div>
+                @empty
+                    <div class="py-3 text-center text-muted small">Chưa có đơn nghỉ phép nào.</div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Teammates --}}
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Đồng nghiệp cùng phòng</span>
+                <span class="text-muted small fw-normal">{{ $teammates->count() }} người</span>
+            </div>
+            <div class="card-body py-2">
+                @forelse($teammates as $mate)
+                    <div class="d-flex align-items-center justify-content-between py-2" style="{{ !$loop->last ? 'border-bottom: 1px solid var(--hrm-divider);' : '' }}">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ $mate->avatar_url }}" alt="{{ $mate->full_name }}" class="avatar-sm">
+                            <div>
+                                <div class="fw-semibold text-dark small">{{ $mate->full_name }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ $mate->position->title ?? 'Chuyên viên' }}</div>
+                            </div>
+                        </div>
+                        <span class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $mate->employee_code }}</span>
+                    </div>
+                @empty
+                    <div class="py-3 text-center text-muted small">Chưa có thông tin đồng nghiệp.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</div>
+
 @include('attendance.partials.camera_modal')
 @include('attendance.partials.photo_viewer_modal')
-
 @endsection
 
 @section('scripts')
 <script>
-    // Live ticking clock
     function updateEmpLiveClock() {
         const el = document.getElementById('empLiveClock');
         if (!el) return;
         const now = new Date();
-        const h = String(now.getHours()).padStart(2, '0');
-        const m = String(now.getMinutes()).padStart(2, '0');
-        const s = String(now.getSeconds()).padStart(2, '0');
-        el.textContent = `${h}:${m}:${s}`;
+        el.textContent = [now.getHours(), now.getMinutes(), now.getSeconds()]
+            .map(v => String(v).padStart(2, '0')).join(':');
     }
     setInterval(updateEmpLiveClock, 1000);
     updateEmpLiveClock();
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const attendedSet = new Set(@json($attendedDays));
+        const calBody = document.getElementById('empCalBody');
+        const calLabel = document.getElementById('empCalMonthLabel');
+        const now = new Date();
+        let viewYear = now.getFullYear();
+        let viewMonth = now.getMonth();
+
+        function renderCal(year, month) {
+            if (!calBody || !calLabel) return;
+            calLabel.textContent = `Tháng ${month + 1}, ${year}`;
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevDays = new Date(year, month, 0).getDate();
+            let html = '<tr>';
+            let cell = 0;
+
+            for (let i = firstDay - 1; i >= 0; i--) {
+                html += `<td><span class="hrm-cal-day muted">${prevDays - i}</span></td>`;
+                cell++;
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                if (cell > 0 && cell % 7 === 0) html += '</tr><tr>';
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isToday = (d === now.getDate() && month === now.getMonth() && year === now.getFullYear());
+                let cls = 'hrm-cal-day';
+                if (isToday) cls += ' today';
+                else if (attendedSet.has(iso)) cls += ' mark-soft';
+                html += `<td><span class="${cls}">${d}</span></td>`;
+                cell++;
+            }
+            let nextDay = 1;
+            while (cell % 7 !== 0) {
+                html += `<td><span class="hrm-cal-day muted">${nextDay++}</span></td>`;
+                cell++;
+            }
+            html += '</tr>';
+            calBody.innerHTML = html;
+        }
+
+        renderCal(viewYear, viewMonth);
+        document.getElementById('empCalPrev')?.addEventListener('click', () => {
+            viewMonth--;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            renderCal(viewYear, viewMonth);
+        });
+        document.getElementById('empCalNext')?.addEventListener('click', () => {
+            viewMonth++;
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            renderCal(viewYear, viewMonth);
+        });
+    });
 </script>
 @endsection

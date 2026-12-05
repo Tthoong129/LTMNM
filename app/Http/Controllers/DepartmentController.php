@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Department;
 use App\Models\Position;
+use App\Support\HrmValidation;
 use App\Models\Employee;
 
 class DepartmentController extends Controller
@@ -26,15 +27,32 @@ class DepartmentController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'code' => HrmValidation::normalizeUpperCode($request->input('code')),
+            'name' => HrmValidation::normalizeSpaces($request->input('name')),
+            'manager_name' => HrmValidation::normalizeSpaces($request->input('manager_name')),
+            'phone' => HrmValidation::normalizeDigits($request->input('phone')),
+        ]);
+
         $validated = $request->validate([
-            'code' => 'required|string|max:30|unique:departments,code',
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string',
-            'manager_name' => 'nullable|string|max:100',
-            'phone' => 'nullable|string|max:30',
-            'email' => 'nullable|email|max:100',
+            'code' => ['required', 'string', 'min:2', 'max:30', 'regex:' . HrmValidation::CODE_REGEX, 'unique:departments,code'],
+            'name' => 'required|string|min:2|max:150|unique:departments,name',
+            'description' => 'nullable|string|max:1000',
+            'manager_name' => ['nullable', 'string', 'min:2', 'max:100', 'regex:' . HrmValidation::PERSON_NAME_REGEX],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:' . HrmValidation::VN_PHONE_REGEX],
+            'email' => 'nullable|email:rfc|max:100',
             'location' => 'nullable|string|max:200',
-            'budget' => 'nullable|numeric|min:0',
+            'budget' => 'nullable|numeric|min:0|max:100000000000',
+        ], [
+            'code.required' => 'Vui lòng nhập mã phòng ban.',
+            'code.regex' => 'Mã phòng ban chỉ gồm chữ in hoa, số, dấu gạch ngang (-) hoặc gạch dưới (_).',
+            'code.unique' => 'Mã phòng ban này đã tồn tại.',
+            'name.required' => 'Vui lòng nhập tên phòng ban.',
+            'name.unique' => 'Tên phòng ban này đã tồn tại.',
+            'manager_name.regex' => 'Tên trưởng phòng chỉ được chứa chữ cái và khoảng trắng.',
+            'phone.regex' => 'Số điện thoại phòng ban phải là số Việt Nam hợp lệ (bắt đầu bằng 0 hoặc +84).',
+            'email.email' => 'Email phòng ban không đúng định dạng.',
+            'budget.numeric' => 'Ngân sách phòng ban phải là chữ số.',
         ]);
 
         $dept = Department::create($validated);
@@ -61,16 +79,33 @@ class DepartmentController extends Controller
     {
         $dept = Department::findOrFail($id);
 
+        $request->merge([
+            'code' => HrmValidation::normalizeUpperCode($request->input('code')),
+            'name' => HrmValidation::normalizeSpaces($request->input('name')),
+            'manager_name' => HrmValidation::normalizeSpaces($request->input('manager_name')),
+            'phone' => HrmValidation::normalizeDigits($request->input('phone')),
+        ]);
+
         $validated = $request->validate([
-            'code' => "required|string|max:30|unique:departments,code,{$dept->id}",
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string',
-            'manager_name' => 'nullable|string|max:100',
-            'phone' => 'nullable|string|max:30',
-            'email' => 'nullable|email|max:100',
+            'code' => ['required', 'string', 'min:2', 'max:30', 'regex:' . HrmValidation::CODE_REGEX, "unique:departments,code,{$dept->id}"],
+            'name' => "required|string|min:2|max:150|unique:departments,name,{$dept->id}",
+            'description' => 'nullable|string|max:1000',
+            'manager_name' => ['nullable', 'string', 'min:2', 'max:100', 'regex:' . HrmValidation::PERSON_NAME_REGEX],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:' . HrmValidation::VN_PHONE_REGEX],
+            'email' => 'nullable|email:rfc|max:100',
             'location' => 'nullable|string|max:200',
-            'budget' => 'nullable|numeric|min:0',
+            'budget' => 'nullable|numeric|min:0|max:100000000000',
             'status' => 'required|in:active,inactive',
+        ], [
+            'code.required' => 'Vui lòng nhập mã phòng ban.',
+            'code.regex' => 'Mã phòng ban chỉ gồm chữ in hoa, số, dấu gạch ngang (-) hoặc gạch dưới (_).',
+            'code.unique' => 'Mã phòng ban này đã tồn tại.',
+            'name.required' => 'Vui lòng nhập tên phòng ban.',
+            'name.unique' => 'Tên phòng ban này đã tồn tại.',
+            'manager_name.regex' => 'Tên trưởng phòng chỉ được chứa chữ cái và khoảng trắng.',
+            'phone.regex' => 'Số điện thoại phòng ban phải là số Việt Nam hợp lệ (bắt đầu bằng 0 hoặc +84).',
+            'email.email' => 'Email phòng ban không đúng định dạng.',
+            'budget.numeric' => 'Ngân sách phòng ban phải là chữ số.',
         ]);
 
         $dept->update($validated);
@@ -92,4 +127,3 @@ class DepartmentController extends Controller
         return redirect()->route('departments.index')->with('success', "Đã xóa phòng ban '{$name}'.");
     }
 }
-

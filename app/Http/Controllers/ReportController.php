@@ -8,16 +8,15 @@ use App\Models\Department;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use Carbon\Carbon;
+use App\Support\ExcelExporter;
 
 class ReportController extends Controller
 {
-    /**
-     * Báo cáo chấm công tổng hợp theo tháng
-     */
     public function attendance(Request $request)
     {
-        $year = (int)$request->input('year', 2026);
-        $month = (int)$request->input('month', 10);
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
         $deptId = $request->input('department_id');
 
         $reportData = $this->generateAttendanceData($year, $month, $deptId);
@@ -32,85 +31,74 @@ class ReportController extends Controller
         ]));
     }
 
-    /**
-     * Xuất file CSV báo cáo chấm công
-     */
     public function exportAttendanceCsv(Request $request)
     {
-        $year = (int)$request->input('year', 2026);
-        $month = (int)$request->input('month', 10);
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
         $deptId = $request->input('department_id');
 
         $reportData = $this->generateAttendanceData($year, $month, $deptId);
-        $rows = $reportData['rows'];
+        $rawRows = $reportData['rows'];
 
-        $fileName = "bao_cao_cham_cong_T{$month}_{$year}.csv";
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
+        $columns = [
+            ['label' => 'STT', 'align' => 'center', 'width' => 45],
+            ['label' => 'Mã NV', 'align' => 'center', 'width' => 95, 'type' => 'text'],
+            ['label' => 'Họ và Tên', 'align' => 'left', 'width' => 190],
+            ['label' => 'Phòng Ban', 'align' => 'left', 'width' => 165],
+            ['label' => 'Chức Vụ', 'align' => 'left', 'width' => 165],
+            ['label' => 'Công Chuẩn', 'align' => 'center', 'width' => 95],
+            ['label' => 'Công Thực Tế', 'align' => 'center', 'width' => 105],
+            ['label' => 'Đi Muộn (Lần)', 'align' => 'center', 'width' => 105],
+            ['label' => 'Tổng Phút Trễ', 'align' => 'center', 'width' => 105],
+            ['label' => 'Về Sớm (Lần)', 'align' => 'center', 'width' => 105],
+            ['label' => 'Nghỉ Phép', 'align' => 'center', 'width' => 90],
+            ['label' => 'Vắng Không Lương', 'align' => 'center', 'width' => 120],
+            ['label' => 'Giờ OT', 'align' => 'center', 'width' => 85],
+            ['label' => 'Chuyên Cần (%)', 'align' => 'center', 'width' => 115],
         ];
 
-        $callback = function () use ($rows, $month, $year) {
-            $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF"); // UTF-8 BOM
+        $rows = [];
+        foreach ($rawRows as $idx => $r) {
+            $rows[] = [
+                $idx + 1,
+                $r['employee']->employee_code,
+                $r['employee']->full_name,
+                $r['employee']->department?->name ?? '',
+                $r['employee']->position?->title ?? '',
+                $r['standard_days'],
+                $r['present_days'],
+                $r['late_count'],
+                $r['late_minutes'],
+                $r['early_count'],
+                $r['leave_days'],
+                $r['absent_days'],
+                $r['overtime_hours'],
+                $r['attendance_rate'] . '%',
+            ];
+        }
 
-            fputcsv($handle, ["BÁO CÁO BẢNG TỔNG HỢP CÔNG THÁNG {$month}/{$year}"]);
-            fputcsv($handle, []);
+        $summaryRow = array_fill(0, count($columns), '');
+        $summaryRow[2] = 'Tổng cộng: ' . count($rows) . ' nhân sự';
+        $summaryRow[6] = $reportData['totalCompanyPresent'];
+        $summaryRow[7] = $reportData['totalCompanyLate'];
+        $summaryRow[12] = $reportData['totalCompanyOvertime'];
 
-            fputcsv($handle, [
-                'STT',
-                'Mã Nhân Viên',
-                'Họ và Tên',
-                'Phòng Ban',
-                'Chức Vụ',
-                'Ngày Công Chuẩn',
-                'Ngày Đi Làm Thực Tế',
-                'Số Lần Đi Muộn',
-                'Tổng Phút Muộn',
-                'Số Lần Về Sớm',
-                'Nghỉ Phép Có Lương',
-                'Nghỉ Không Lương / Vắng',
-                'Giờ Làm Thêm (OT)',
-                'Tỷ Lệ Chuyên Cần (%)'
-            ]);
-
-            $stt = 1;
-            foreach ($rows as $r) {
-                fputcsv($handle, [
-                    $stt++,
-                    $r['employee']->employee_code,
-                    $r['employee']->full_name,
-                    $r['employee']->department ? $r['employee']->department->name : '',
-                    $r['employee']->position ? $r['employee']->position->title : '',
-                    $r['standard_days'],
-                    $r['present_days'],
-                    $r['late_count'],
-                    $r['late_minutes'],
-                    $r['early_count'],
-                    $r['leave_days'],
-                    $r['absent_days'],
-                    $r['overtime_hours'],
-                    $r['attendance_rate'] . '%'
-                ]);
-            }
-
-            fclose($handle);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return ExcelExporter::download(
+            "bao_cao_cham_cong_T{$month}_{$year}",
+            "BÁO CÁO TỔNG HỢP CHẤM CÔNG THÁNG {$month}/{$year}",
+            'Công chuẩn: ' . $reportData['standardWorkDays'] . ' ngày • Ngày xuất: ' . date('d/m/Y H:i'),
+            $columns,
+            $rows,
+            $summaryRow
+        );
     }
 
-    /**
-     * Mẫu in ấn Báo cáo chấm công chuẩn hành chính doanh nghiệp
-     */
     public function printAttendance(Request $request)
     {
-        $year = (int)$request->input('year', 2026);
-        $month = (int)$request->input('month', 10);
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
         $deptId = $request->input('department_id');
 
         $reportData = $this->generateAttendanceData($year, $month, $deptId);
@@ -128,9 +116,6 @@ class ReportController extends Controller
         ]));
     }
 
-    /**
-     * Báo cáo thống kê nhân sự tổng quan
-     */
     public function hrStats()
     {
         $totalEmployees = Employee::count();
@@ -139,15 +124,12 @@ class ReportController extends Controller
         $maleCount = Employee::where('gender', 'Nam')->count();
         $femaleCount = Employee::where('gender', 'Nữ')->count();
 
-        // Thống kê theo loại hợp đồng
         $contractStats = Employee::select('contract_type', \DB::raw('count(*) as total'))
             ->groupBy('contract_type')
             ->get();
 
-        // Thống kê theo phòng ban
         $deptStats = Department::withCount('employees')->get();
 
-        // Thống kê theo độ tuổi
         $employees = Employee::whereNotNull('birth_date')->get();
         $ageGroups = [
             '< 25 tuổi' => 0,
@@ -169,7 +151,6 @@ class ReportController extends Controller
             }
         }
 
-        // Tổng quỹ lương hàng tháng ước tính
         $totalSalaryFund = Employee::where('status', '!=', 'resigned')->sum('salary');
 
         return view('reports.hr_stats', compact(
@@ -185,15 +166,11 @@ class ReportController extends Controller
         ));
     }
 
-    /**
-     * Hàm sinh số liệu tổng hợp
-     */
     private function generateAttendanceData(int $year, int $month, $deptId = null): array
     {
         $startOfMonth = Carbon::create($year, $month, 1)->startOfMonth();
         $endOfMonth = $startOfMonth->copy()->endOfMonth();
 
-        // Đếm số ngày làm việc chuẩn (trừ T7 & CN)
         $standardWorkDays = 0;
         for ($d = $startOfMonth->copy(); $d->lte($endOfMonth); $d->addDay()) {
             if (!$d->isWeekend()) {
@@ -220,19 +197,32 @@ class ReportController extends Controller
                 ->whereBetween('date', [$startOfMonth->format('Y-m-d'), $endOfMonth->format('Y-m-d')])
                 ->get();
 
-            $presentDays = $attendances->whereIn('status', ['present', 'late', 'early_leave', 'late_and_early'])->count();
-            $lateCount = $attendances->whereIn('status', ['late', 'late_and_early'])->count();
-            $lateMinutes = $attendances->sum('late_minutes');
-            $earlyCount = $attendances->whereIn('status', ['early_leave', 'late_and_early'])->count();
             $leaveDays = $attendances->where('status', 'leave')->count();
-            $absentDays = $attendances->where('status', 'absent')->count();
-            $overtimeHours = $attendances->sum('overtime_hours');
 
-            $attendanceRate = ($standardWorkDays > 0)
-                ? round((($presentDays + $leaveDays) / $standardWorkDays) * 100, 1)
-                : 100;
+            if ($emp->is_attendance_exempt) {
+                $presentDays = max(0, $standardWorkDays - $leaveDays);
+                $lateCount = 0;
+                $lateMinutes = 0;
+                $earlyCount = 0;
+                $absentDays = 0;
+                $overtimeHours = 0;
+                $attendanceRate = 100.0;
+            } else {
+                $presentDays = $attendances->whereIn('status', ['present', 'late', 'early_leave', 'late_and_early'])->count();
+                $lateCount = $attendances->whereIn('status', ['late', 'late_and_early'])->count();
+                $lateMinutes = $attendances->sum('late_minutes');
+                $earlyCount = $attendances->whereIn('status', ['early_leave', 'late_and_early'])->count();
+                $absentDays = $attendances->where('status', 'absent')->count();
+                $overtimeHours = $attendances->sum('overtime_hours');
 
-            if ($attendanceRate > 100) $attendanceRate = 100;
+                $attendanceRate = ($standardWorkDays > 0)
+                    ? round((($presentDays + $leaveDays) / $standardWorkDays) * 100, 1)
+                    : 100;
+
+                if ($attendanceRate > 100) {
+                    $attendanceRate = 100;
+                }
+            }
 
             $totalCompanyPresent += $presentDays;
             $totalCompanyLate += $lateCount;
@@ -262,4 +252,3 @@ class ReportController extends Controller
         ];
     }
 }
-

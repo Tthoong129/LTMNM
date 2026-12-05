@@ -31,9 +31,11 @@ class Employee extends Model
         'contract_type',
         'salary',
         'status',
+        'is_attendance_exempt',
         'bank_name',
         'bank_account_number',
         'tax_code',
+        'dependents_count',
         'emergency_contact_name',
         'emergency_contact_phone',
         'emergency_contact_relation',
@@ -45,6 +47,8 @@ class Employee extends Model
         'birth_date' => 'date',
         'join_date' => 'date',
         'salary' => 'decimal:2',
+        'is_attendance_exempt' => 'boolean',
+        'dependents_count' => 'integer',
     ];
 
     public function user()
@@ -87,11 +91,6 @@ class Employee extends Model
         return $this->hasMany(Payroll::class);
     }
 
-    public function profileChangeRequests()
-    {
-        return $this->hasMany(ProfileChangeRequest::class);
-    }
-
     public function attendanceAdjustments()
     {
         return $this->hasMany(AttendanceAdjustment::class);
@@ -102,9 +101,56 @@ class Employee extends Model
         return $this->hasMany(Contract::class);
     }
 
+    public function isResigned(): bool
+    {
+        return $this->status === 'resigned';
+    }
+
+    public function hasNotStartedYet(): bool
+    {
+        return $this->join_date !== null && $this->join_date->isFuture();
+    }
+
+    public function checkInBlockReason(): ?string
+    {
+        if ($this->isResigned()) {
+            return 'Hồ sơ nhân sự của bạn đã chuyển sang trạng thái Nghỉ việc, không thể chấm công.';
+        }
+        if ($this->hasNotStartedYet()) {
+            return 'Chưa đến ngày nhận việc (' . $this->join_date->format('d/m/Y') . '), bạn chưa thể thực hiện chấm công.';
+        }
+        if ($this->status === 'on_leave') {
+            return 'Hồ sơ của bạn đang ở trạng thái Tạm nghỉ, vui lòng liên hệ HR để kích hoạt lại trước khi chấm công.';
+        }
+
+        return null;
+    }
+
+    public function requestBlockReason(): ?string
+    {
+        if ($this->isResigned()) {
+            return 'Nhân sự đã thôi việc không thể gửi đơn mới.';
+        }
+        if ($this->hasNotStartedYet()) {
+            return 'Chưa đến ngày nhận việc (' . $this->join_date->format('d/m/Y') . '), chưa thể gửi đơn nghỉ phép hoặc giải trình công.';
+        }
+
+        return null;
+    }
+
     public function activeContract()
     {
         return $this->hasOne(Contract::class)->where('status', 'active')->latestOfMany();
+    }
+
+    public function isExecutive(): bool
+    {
+        return $this->position?->level === 'Giám đốc';
+    }
+
+    public function isTopExecutive(): bool
+    {
+        return $this->manager_id === null && $this->isExecutive();
     }
 
     public function getAnnualLeaveTotalAttribute(): int
@@ -134,11 +180,11 @@ class Employee extends Model
     public function getStatusBadgeAttribute()
     {
         return match ($this->status) {
-            'active' => '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Chính thức</span>',
-            'probation' => '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">Thử việc</span>',
-            'on_leave' => '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">Tạm hoãn</span>',
-            'resigned' => '<span class="badge bg-secondary-subtle text-secondary border px-2 py-1">Đã nghỉ việc</span>',
-            default => '<span class="badge bg-light text-dark px-2 py-1">' . $this->status . '</span>',
+            'active' => '<span class="hrm-status hrm-status-success"><span class="hrm-dot"></span>Chính thức</span>',
+            'probation' => '<span class="hrm-status hrm-status-warning"><span class="hrm-dot"></span>Thử việc</span>',
+            'on_leave' => '<span class="hrm-status hrm-status-info"><span class="hrm-dot"></span>Tạm hoãn</span>',
+            'resigned' => '<span class="hrm-status hrm-status-muted"><span class="hrm-dot"></span>Đã nghỉ việc</span>',
+            default => '<span class="hrm-status hrm-status-muted">' . e($this->status) . '</span>',
         };
     }
 
@@ -155,14 +201,22 @@ class Employee extends Model
 
     public function getAvatarUrlAttribute()
     {
-        if ($this->avatar) {
+        if ($this->avatar && !str_contains($this->avatar, 'unsplash.com')) {
             if (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://')) {
                 return $this->avatar;
             }
             return asset($this->avatar);
         }
+
+        if ($this->id && file_exists(public_path("uploads/avatars/avatar_{$this->id}.jpg"))) {
+            return asset("uploads/avatars/avatar_{$this->id}.jpg");
+        }
+
+        if ($this->avatar) {
+            return $this->avatar;
+        }
+
         $hash = md5(strtolower(trim((string)($this->email ?? $this->employee_code ?? ''))));
         return "https://www.gravatar.com/avatar/{$hash}?d=mp&s=160";
     }
 }
-

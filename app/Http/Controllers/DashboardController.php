@@ -11,30 +11,58 @@ use App\Models\Position;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\Announcement;
+use App\Models\SystemSetting;
 
 class DashboardController extends Controller
 {
     public function index()
     {
         $user = Auth::user();
+        $user->loadMissing('employee.position', 'employee.department');
         $today = Carbon::today()->format('Y-m-d');
         $latestDataDate = Attendance::max('date') ?? $today;
+        $effectiveDate = ($latestDataDate >= $today) ? $today : $latestDataDate;
 
-        $announcements = Announcement::orderBy('is_pinned', 'desc')
-            ->orderBy('created_at', 'desc')
+        $announcements = Announcement::with('author.employee.position')
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
             ->take(5)
             ->get();
 
-        if ($user->isHr()) {
-            // === THỐNG KÊ DÀNH CHO HR & QUẢN TRỊ VIÊN ===
-            $totalEmployees = Employee::where('status', '!=', 'resigned')->count();
-            $activeEmployees = Employee::where('status', 'active')->count();
-            $probationEmployees = Employee::where('status', 'probation')->count();
-            $totalDepartments = Department::count();
+        $workspaceMode = session('workspace_mode', 'management');
+        $showManagementDashboard = $user->canManageTeam() && ($workspaceMode !== 'personal' || !$user->employee);
 
-            // Chấm công ngày hôm nay (hoặc ngày gần nhất có dữ liệu nếu hôm nay vừa bắt đầu)
-            $todayAttendances = Attendance::where('date', $today)->get();
-            $targetAttendances = ($todayAttendances->count() > 0) ? $todayAttendances : Attendance::where('date', $latestDataDate)->get();
+        if ($showManagementDashboard) {
+            $isManagerScope = $user->isDepartmentManager();
+            $scopedIds = $isManagerScope ? $user->subordinateEmployeeIds() : null;
+
+            $empStatsQuery = Employee::where('status', '!=', 'resigned');
+            if ($scopedIds !== null) {
+                $empStatsQuery->whereIn('id', $scopedIds);
+            }
+
+            $empStats = $empStatsQuery->selectRaw("
+                COUNT(*) as total_count,
+                SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count,
+                SUM(CASE WHEN status = 'probation' THEN 1 ELSE 0 END) as probation_count,
+                SUM(CASE WHEN is_attendance_exempt = 1 THEN 1 ELSE 0 END) as exempt_count
+            ")->first();
+
+            $totalEmployees = (int) ($empStats->total_count ?? 0);
+            $activeEmployees = (int) ($empStats->active_count ?? 0);
+            $probationEmployees = (int) ($empStats->probation_count ?? 0);
+            $exemptEmployeesCount = (int) ($empStats->exempt_count ?? 0);
+
+            $attBaseQuery = Attendance::query();
+            if ($scopedIds !== null) {
+                $attBaseQuery->whereIn('employee_id', $scopedIds);
+            }
+
+            $targetAttendances = (clone $attBaseQuery)->where('date', $today)->get();
+            if ($targetAttendances->isEmpty() && $effectiveDate !== $today) {
+                $targetAttendances = (clone $attBaseQuery)->where('date', $effectiveDate)->get();
+            }
 
             $presentToday = $targetAttendances->where('status', 'present')->count();
             $lateToday = $targetAttendances->where('status', 'late')->count();
@@ -43,45 +71,63 @@ class DashboardController extends Controller
             $checkedInCount = $targetAttendances->whereNotNull('check_in')->count();
             $photoCount = $targetAttendances->whereNotNull('photo_in')->count();
 
-            // Đơn nghỉ phép chờ duyệt
-            $pendingLeaves = LeaveRequest::with('employee.department', 'employee.position')
+            $pendingLeavesQuery = LeaveRequest::with('employee.department', 'employee.position')
                 ->where('status', 'pending')
-                ->orderBy('created_at', 'desc')
-                ->get();
+                ->orderBy('created_at', 'desc');
+            if ($scopedIds !== null) {
+                $pendingLeavesQuery->whereIn('employee_id', $scopedIds);
+            }
+            $pendingLeaves = $pendingLeavesQuery->get();
 
-            // Yêu cầu sửa hồ sơ chờ duyệt
-            $pendingProfileRequests = \App\Models\ProfileChangeRequest::with('employee.department')
+            $pendingAdjQuery = \App\Models\AttendanceAdjustment::with('employee.department')
                 ->where('status', 'pending')
-                ->latest()
-                ->get();
-            $pendingProfileReqCount = $pendingProfileRequests->count();
-
-            // Đơn giải trình chấm công chờ duyệt
-            $pendingAdjustments = \App\Models\AttendanceAdjustment::with('employee.department')
-                ->where('status', 'pending')
-                ->latest()
-                ->get();
+                ->latest();
+            if ($scopedIds !== null) {
+                $pendingAdjQuery->whereIn('employee_id', $scopedIds);
+            }
+            $pendingAdjustments = $pendingAdjQuery->get();
             $pendingAdjCount = $pendingAdjustments->count();
 
             $attendancePercent = $totalEmployees > 0 ? round(($checkedInCount / $totalEmployees) * 100) : 0;
 
-            // Phân bổ nhân sự theo phòng ban (cho Chart.js)
-            $departments = Department::withCount(['employees' => function($q) {
+            $deptQuery = Department::withCount(['employees' => function ($q) use ($scopedIds) {
                 $q->where('status', '!=', 'resigned');
-            }])->get();
+                if ($scopedIds !== null) {
+                    $q->whereIn('id', $scopedIds);
+                }
+            }]);
+            if ($isManagerScope && $user->employee?->department_id) {
+                $deptQuery->where('id', $user->employee->department_id);
+            }
+            $departments = $deptQuery->get();
+            $totalDepartments = $isManagerScope ? 1 : $departments->count();
 
             $deptLabels = $departments->pluck('name')->toArray();
             $deptCounts = $departments->pluck('employees_count')->toArray();
 
-            // Thống kê xu hướng chấm công 7 ngày làm việc gần nhất
-            $recentWorkdays = Attendance::select('date')
+            $recentWorkdays = (clone $attBaseQuery)->select('date')
                 ->where('date', '<=', $latestDataDate)
                 ->distinct()
                 ->orderBy('date', 'desc')
                 ->take(7)
                 ->pluck('date')
+                ->map(fn ($d) => $d instanceof Carbon ? $d->format('Y-m-d') : substr((string) $d, 0, 10))
                 ->reverse()
                 ->values();
+
+            $trendByDate = collect();
+            if ($recentWorkdays->isNotEmpty()) {
+                $trendByDate = (clone $attBaseQuery)
+                    ->whereIn('date', $recentWorkdays->all())
+                    ->selectRaw("
+                        date,
+                        SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_cnt,
+                        SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_cnt
+                    ")
+                    ->groupBy('date')
+                    ->get()
+                    ->keyBy(fn ($row) => $row->date instanceof Carbon ? $row->date->format('Y-m-d') : substr((string) $row->date, 0, 10));
+            }
 
             $trendLabels = [];
             $trendPresent = [];
@@ -90,23 +136,27 @@ class DashboardController extends Controller
             foreach ($recentWorkdays as $workDate) {
                 $dt = Carbon::parse($workDate);
                 $trendLabels[] = $dt->format('d/m');
-                $daily = Attendance::where('date', $workDate)->get();
-                $trendPresent[] = $daily->where('status', 'present')->count();
-                $trendLate[] = $daily->where('status', 'late')->count();
+                $row = $trendByDate->get($workDate);
+                $trendPresent[] = (int) ($row->present_cnt ?? 0);
+                $trendLate[] = (int) ($row->late_cnt ?? 0);
             }
 
-            // Danh sách điểm danh mới nhất có kèm ảnh chụp Camera
-            $recentCheckIns = Attendance::with('employee.department', 'employee.position')
+            $recentCheckInsQuery = Attendance::with('employee.department', 'employee.position')
                 ->whereNotNull('check_in')
                 ->orderBy('date', 'desc')
                 ->orderBy('check_in', 'desc')
-                ->take(8)
-                ->get();
+                ->take(8);
+            if ($scopedIds !== null) {
+                $recentCheckInsQuery->whereIn('employee_id', $scopedIds);
+            }
+            $recentCheckIns = $recentCheckInsQuery->get();
 
             return view('dashboard.hr', compact(
+                'isManagerScope',
                 'totalEmployees',
                 'activeEmployees',
                 'probationEmployees',
+                'exemptEmployeesCount',
                 'totalDepartments',
                 'checkedInCount',
                 'presentToday',
@@ -115,8 +165,6 @@ class DashboardController extends Controller
                 'leaveToday',
                 'photoCount',
                 'pendingLeaves',
-                'pendingProfileRequests',
-                'pendingProfileReqCount',
                 'pendingAdjustments',
                 'pendingAdjCount',
                 'attendancePercent',
@@ -131,57 +179,40 @@ class DashboardController extends Controller
                 'latestDataDate'
             ));
         } else {
-            // === THỐNG KÊ DÀNH CHO EMPLOYEE (CỔNG NHÂN VIÊN) ===
             $employee = $user->employee;
 
             if (!$employee) {
                 return view('dashboard.empty', compact('user', 'announcements'));
             }
 
-            // Bản ghi chấm công ngày hôm nay của nhân viên
             $todayAttendance = Attendance::where('employee_id', $employee->id)
                 ->where('date', $today)
                 ->first();
 
-            // Nếu hôm nay chưa có, kiểm tra xem ngày mới nhất là gì
-            if (!$todayAttendance && Attendance::where('employee_id', $employee->id)->where('date', $latestDataDate)->exists()) {
-                $lastRecord = Attendance::where('employee_id', $employee->id)->where('date', $latestDataDate)->first();
-            } else {
-                $lastRecord = $todayAttendance;
-            }
+            $lastRecord = $todayAttendance
+                ?: Attendance::where('employee_id', $employee->id)->where('date', $latestDataDate)->first();
 
-            // Thống kê tháng công
             $currentMonthStart = Carbon::now()->startOfMonth()->format('Y-m-d');
             $currentMonthEnd = Carbon::now()->endOfMonth()->format('Y-m-d');
             $monthAttendances = Attendance::where('employee_id', $employee->id)
                 ->whereBetween('date', [$currentMonthStart, $currentMonthEnd])
                 ->get();
 
-            // Nếu tháng này ít hơn 3 ngày dữ liệu, lấy thêm tháng 10/2026 mẫu để KPI hiển thị đầy đủ
-            if ($monthAttendances->count() < 3) {
-                $monthAttendances = Attendance::where('employee_id', $employee->id)
-                    ->whereBetween('date', ['2026-10-01', '2026-10-31'])
-                    ->get();
-            }
-
             $workDaysCount = $monthAttendances->whereIn('status', ['present', 'late', 'early_leave'])->count();
             $lateDaysCount = $monthAttendances->where('status', 'late')->count();
             $totalLateMinutes = $monthAttendances->sum('late_minutes');
             $leaveDaysCount = $monthAttendances->where('status', 'leave')->count();
 
-            // Đơn nghỉ phép của nhân viên
             $myLeaves = LeaveRequest::where('employee_id', $employee->id)
                 ->orderBy('created_at', 'desc')
                 ->take(5)
                 ->get();
 
-            // Đơn giải trình chấm công gần đây
             $myAdjustments = \App\Models\AttendanceAdjustment::where('employee_id', $employee->id)
                 ->latest()
                 ->take(4)
                 ->get();
 
-            // Đồng nghiệp trong cùng phòng ban
             $teammates = Employee::with('position')
                 ->where('department_id', $employee->department_id)
                 ->where('id', '!=', $employee->id)
@@ -189,31 +220,36 @@ class DashboardController extends Controller
                 ->take(6)
                 ->get();
 
-            // Lịch làm việc tuần hiện tại (Thứ 2 đến Thứ 6)
             $startOfWeek = Carbon::now()->startOfWeek();
+            $endOfWorkWeek = $startOfWeek->copy()->addDays(4);
+            $weekAttendances = Attendance::where('employee_id', $employee->id)
+                ->whereBetween('date', [$startOfWeek->format('Y-m-d'), $endOfWorkWeek->format('Y-m-d')])
+                ->get()
+                ->keyBy(fn ($a) => $a->date instanceof Carbon ? $a->date->format('Y-m-d') : substr((string) $a->date, 0, 10));
+
             $weeklyDays = [];
             for ($i = 0; $i < 5; $i++) {
                 $dayDate = $startOfWeek->copy()->addDays($i);
                 $dayStr = $dayDate->format('Y-m-d');
-                $att = Attendance::where('employee_id', $employee->id)->where('date', $dayStr)->first();
                 $weeklyDays[] = [
                     'date' => $dayDate,
                     'is_today' => $dayDate->isToday(),
                     'is_past' => $dayDate->isPast() && !$dayDate->isToday(),
-                    'attendance' => $att,
+                    'attendance' => $weekAttendances->get($dayStr),
                 ];
             }
 
-            // Lịch sử chấm công gần đây (5 ngày)
             $recentAttendances = Attendance::where('employee_id', $employee->id)
                 ->orderBy('date', 'desc')
                 ->take(5)
                 ->get();
+            $shiftConfig = SystemSetting::shiftConfig();
 
             return view('dashboard.employee', compact(
                 'employee',
                 'todayAttendance',
                 'lastRecord',
+                'shiftConfig',
                 'workDaysCount',
                 'lateDaysCount',
                 'totalLateMinutes',

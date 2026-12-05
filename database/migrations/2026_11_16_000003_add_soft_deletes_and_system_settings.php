@@ -5,37 +5,29 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Migration Nâng Cấp Hệ Thống:
- * 1. Thêm Soft Deletes vào bảng employees (Bảo toàn lịch sử chấm công & bảng lương)
- * 2. Tạo bảng system_settings (Cấu hình ca làm việc, quy định chấm công và thông số tính lương)
- */
 return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Thêm Soft Deletes cho bảng employees
         if (Schema::hasTable('employees') && !Schema::hasColumn('employees', 'deleted_at')) {
             Schema::table('employees', function (Blueprint $table) {
                 $table->softDeletes()->after('updated_at');
             });
         }
 
-        // 2. Bảng cấu hình hệ thống (System Settings)
         if (!Schema::hasTable('system_settings')) {
             Schema::create('system_settings', function (Blueprint $table) {
                 $table->id();
                 $table->string('key', 100)->unique();
                 $table->text('value');
                 $table->string('label', 150);
-                $table->string('group', 50)->default('general'); // shift, payroll, general
-                $table->string('type', 30)->default('text'); // text, number, time
+                $table->string('group', 50)->default('general');
+                $table->string('type', 30)->default('text');
                 $table->timestamps();
             });
 
-            // Seed các cấu hình mặc định chuẩn doanh nghiệp 2026
             DB::table('system_settings')->insert([
-                // Ca làm việc & Chấm công
+
                 [
                     'key' => 'shift_start_time',
                     'value' => '08:00',
@@ -63,7 +55,7 @@ return new class extends Migration
                     'created_at' => now(),
                     'updated_at' => now(),
                 ],
-                // Tham số tính lương (Payroll Settings)
+
                 [
                     'key' => 'lunch_allowance',
                     'value' => '730000',

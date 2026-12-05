@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 
 class AuditLog extends Model
 {
-    public $timestamps = false; // Chỉ sử dụng cột created_at tự động
+    public $timestamps = false;
 
     protected $fillable = [
         'user_id',
@@ -33,9 +33,6 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Ghi lại một hoạt động hệ thống (System Activity)
-     */
     public static function record(
         string $action,
         string $module,

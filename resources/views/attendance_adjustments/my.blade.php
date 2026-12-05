@@ -8,26 +8,24 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
             <h4 class="fw-bold mb-1">Giải Trình & Điều Chỉnh Chấm Công</h4>
-            <p class="text-muted small mb-0">Gửi yêu cầu bổ sung giờ vào/giờ ra khi quên bấm công, máy tính lỗi hoặc đi công tác đột xuất.</p>
+            <p class="text-muted small mb-0"></p>
         </div>
 
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newAdjModal">
-            <i class="bi bi-plus-circle me-1"></i> Gửi đơn giải trình mới
+            Gửi đơn giải trình mới
         </button>
     </div>
 
-    <!-- Danh sách đơn của tôi -->
-    <div class="card border-0 shadow-sm rounded-3">
-        <div class="card-header bg-white border-bottom py-3">
-            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                <i class="bi bi-clock-history text-primary"></i> Lịch Sử Đơn Giải Trình Của Tôi
+    <div class="card">
+        <div class="card-header">
+            <h6 class="fw-bold text-dark mb-0">
+                Lịch Sử Đơn Giải Trình Của Tôi
             </h6>
         </div>
         <div class="card-body p-0">
             @if ($adjustments->isEmpty())
                 <div class="text-center py-5">
-                    <i class="bi bi-clipboard-check text-muted" style="font-size: 3rem;"></i>
-                    <h6 class="fw-semibold text-dark mt-2">Chưa có đơn giải trình nào</h6>
+                    <h6 class="fw-semibold text-dark">Chưa có đơn giải trình nào</h6>
                     <p class="text-muted small mb-0">Bạn chưa gửi đơn xin điều chỉnh hoặc bổ sung giờ công nào.</p>
                 </div>
             @else
@@ -62,8 +60,8 @@
                                     </td>
                                     <td>
                                         @if ($adj->evidence_image)
-                                            <a href="{{ asset($adj->evidence_image) }}" target="_blank" class="badge bg-info-subtle text-info text-decoration-none">
-                                                <i class="bi bi-image me-1"></i> Xem ảnh
+                                            <a href="{{ asset($adj->evidence_image) }}" target="_blank" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none">
+                                                Xem ảnh
                                             </a>
                                         @else
                                             <span class="text-muted small">Không có</span>
@@ -71,11 +69,11 @@
                                     </td>
                                     <td>
                                         @if ($adj->isPending())
-                                            <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Chờ HR duyệt</span>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-inline-flex align-items-center gap-1 px-2 py-1"><span class="hrm-dot bg-warning" style="width:6px;height:6px;"></span>Chờ HR duyệt</span>
                                         @elseif ($adj->isApproved())
-                                            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Đã duyệt & Cập nhật</span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1 px-2 py-1"><span class="hrm-dot bg-success" style="width:6px;height:6px;"></span>Đã duyệt &amp; Cập nhật</span>
                                         @else
-                                            <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Bị từ chối</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle d-inline-flex align-items-center gap-1 px-2 py-1"><span class="hrm-dot bg-danger" style="width:6px;height:6px;"></span>Bị từ chối</span>
                                         @endif
                                     </td>
                                     <td>
@@ -102,14 +100,13 @@
 
 </div>
 
-<!-- Modal Gửi Đơn Giải Trình Mới -->
 <div class="modal fade" id="newAdjModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content text-start">
             <form action="{{ route('adjustments.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-clock-history text-primary me-2"></i>Gửi giải trình / Bổ sung giờ công</h5>
+                    <h5 class="modal-title fw-bold">Gửi giải trình / Bổ sung giờ công</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
@@ -121,11 +118,11 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Giờ vào đề xuất</label>
-                            <input type="time" name="proposed_check_in" class="form-control" value="08:00">
+                            <input type="time" name="proposed_check_in" class="form-control" value="{{ $shiftConfig['start'] }}">
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Giờ ra đề xuất</label>
-                            <input type="time" name="proposed_check_out" class="form-control" value="17:30">
+                            <input type="time" name="proposed_check_out" class="form-control" value="{{ $shiftConfig['end'] }}">
                         </div>
                     </div>
 
@@ -142,7 +139,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send me-1"></i> Gửi đơn cho HR</button>
+                    <button type="submit" class="btn btn-primary px-4">Gửi đơn cho HR</button>
                 </div>
             </form>
         </div>

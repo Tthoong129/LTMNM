@@ -6,47 +6,27 @@
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
     <div>
         <h4 class="fw-bold text-dark mb-0">Duyệt đơn nghỉ phép</h4>
+        @if(!empty($isManagerScope))
+            <small class="text-muted">Phạm vi quản lý: Chỉ hiển thị đơn nghỉ của nhân sự trực thuộc nhóm bạn quản lý.</small>
+        @endif
     </div>
 </div>
 
-<!-- 3 Status Mini Cards -->
-<div class="row g-2 mb-3">
-    <div class="col-md-4">
-        <a href="{{ route('leaves.index', ['status' => 'pending']) }}" class="text-decoration-none">
-            <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Chờ duyệt</div>
-                    <div class="fs-5 fw-bold text-warning-emphasis">{{ $pendingCount }}</div>
-                </div>
-                <i class="bi bi-hourglass text-warning-emphasis fs-4"></i>
-            </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{{ route('leaves.index', ['status' => 'approved']) }}" class="text-decoration-none">
-            <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Đã duyệt</div>
-                    <div class="fs-5 fw-bold text-success">{{ $approvedCount }}</div>
-                </div>
-                <i class="bi bi-check2 text-success fs-4"></i>
-            </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{{ route('leaves.index', ['status' => 'rejected']) }}" class="text-decoration-none">
-            <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Đã từ chối</div>
-                    <div class="fs-5 fw-bold text-danger">{{ $rejectedCount }}</div>
-                </div>
-                <i class="bi bi-x text-danger fs-4"></i>
-            </div>
-        </a>
-    </div>
+<div class="hrm-metrics-bar mb-3">
+    <a href="{{ route('leaves.index', ['status' => 'pending']) }}" class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Chờ duyệt</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $pendingCount }}</div>
+    </a>
+    <a href="{{ route('leaves.index', ['status' => 'approved']) }}" class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Đã duyệt</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $approvedCount }}</div>
+    </a>
+    <a href="{{ route('leaves.index', ['status' => 'rejected']) }}" class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Đã từ chối</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $rejectedCount }}</div>
+    </a>
 </div>
 
-<!-- Filter Bar -->
 <div class="card mb-3">
     <div class="card-body p-2 p-md-3">
         <form method="GET" action="{{ route('leaves.index') }}" class="row g-2 align-items-center">
@@ -58,16 +38,18 @@
                     <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Từ chối</option>
                 </select>
             </div>
-            <div class="col-md-4">
-                <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">Tất cả phòng ban</option>
-                    @foreach($departments as $dept)
-                        <option value="{{ $dept->id }}" {{ request('department_id') == $dept->id ? 'selected' : '' }}>
-                            {{ $dept->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+            @if(empty($isManagerScope))
+                <div class="col-md-4">
+                    <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Tất cả phòng ban</option>
+                        @foreach($departments as $dept)
+                            <option value="{{ $dept->id }}" {{ request('department_id') == $dept->id ? 'selected' : '' }}>
+                                {{ $dept->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-4">
                 @if(request()->hasAny(['status', 'department_id']))
                     <a href="{{ route('leaves.index') }}" class="btn btn-sm btn-outline-secondary w-100">
@@ -79,7 +61,6 @@
     </div>
 </div>
 
-<!-- Leave Requests Table -->
 <div class="card mb-3">
     <div class="table-responsive">
         <table class="table table-custom align-middle mb-0">
@@ -103,9 +84,13 @@
                             <div class="d-flex align-items-center gap-2">
                                 <img src="{{ $leave->employee->avatar_url }}" alt="" class="avatar-sm">
                                 <div>
-                                    <a href="{{ route('employees.show', $leave->employee->id) }}" class="fw-semibold text-dark text-decoration-none">
-                                        {{ $leave->employee->full_name }}
-                                    </a>
+                                    @if(Auth::user()->isHr())
+                                        <a href="{{ route('employees.show', $leave->employee->id) }}" class="fw-semibold text-dark text-decoration-none">
+                                            {{ $leave->employee->full_name }}
+                                        </a>
+                                    @else
+                                        <span class="fw-semibold text-dark">{{ $leave->employee->full_name }}</span>
+                                    @endif
                                     <div class="text-muted small">{{ $leave->employee->employee_code }}</div>
                                 </div>
                             </div>
@@ -137,44 +122,49 @@
                         </td>
                         <td class="text-end">
                             @if($leave->status === 'pending')
-                                <div class="d-inline-flex gap-1">
-                                    <form action="{{ route('leaves.approve', $leave->id) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-success py-1 px-2" title="Duyệt">
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
-                                    </form>
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $leave->id }}" title="Từ chối">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
-                                </div>
-
-                                <!-- Modal Từ Chối -->
-                                <div class="modal fade" id="rejectModal{{ $leave->id }}" tabindex="-1" aria-hidden="true">
-                                    <div class="modal-dialog">
-                                        <form action="{{ route('leaves.reject', $leave->id) }}" method="POST" class="modal-content text-start">
+                                @if(Auth::user()->canReviewEmployeeRequest((int) $leave->employee_id))
+                                    <div class="d-inline-flex gap-1">
+                                        <form action="{{ route('leaves.approve', $leave->id) }}" method="POST">
                                             @csrf
-                                            <div class="modal-header py-2">
-                                                <h6 class="modal-title fw-bold">Từ chối đơn nghỉ phép</h6>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <div class="p-2 bg-light rounded mb-2 small">
-                                                    <div>Nhân viên: <strong>{{ $leave->employee->full_name }}</strong></div>
-                                                    <div>Lý do nghỉ: <em>"{{ $leave->reason }}"</em></div>
-                                                </div>
-                                                <div>
-                                                    <label class="form-label small">Lý do từ chối:</label>
-                                                    <textarea name="approval_note" class="form-control" rows="3" required placeholder="Nhập lý do từ chối..."></textarea>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer py-2">
-                                                <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Hủy</button>
-                                                <button type="submit" class="btn btn-sm btn-danger">Xác nhận</button>
-                                            </div>
+                                            <button type="submit" class="btn btn-sm btn-success py-1 px-2" title="Duyệt">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
                                         </form>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $leave->id }}" title="Từ chối">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
                                     </div>
-                                </div>
+
+                                    <div class="modal fade" id="rejectModal{{ $leave->id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <form action="{{ route('leaves.reject', $leave->id) }}" method="POST" class="modal-content text-start">
+                                                @csrf
+                                                <div class="modal-header py-2">
+                                                    <h6 class="modal-title fw-bold">Từ chối đơn nghỉ phép</h6>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="p-2 bg-light rounded mb-2 small">
+                                                        <div>Nhân viên: <strong>{{ $leave->employee->full_name }}</strong></div>
+                                                        <div>Lý do nghỉ: <em>"{{ $leave->reason }}"</em></div>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small">Lý do từ chối:</label>
+                                                        <textarea name="approval_note" class="form-control" rows="3" required placeholder="Nhập lý do từ chối..."></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer py-2">
+                                                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Hủy</button>
+                                                    <button type="submit" class="btn btn-sm btn-danger">Xác nhận</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                @else
+                                    <span class="badge bg-light text-secondary border" title="Theo quy tắc kiểm soát nội bộ, bạn không thể tự duyệt đơn của chính mình">
+                                        Đơn của bạn
+                                    </span>
+                                @endif
                             @else
                                 <span class="text-muted small">Đã xử lý</span>
                             @endif

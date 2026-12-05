@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -36,9 +35,139 @@ class User extends Authenticatable
         ];
     }
 
+    protected ?bool $isDeptManagerMemo = null;
+    protected ?array $subordinateIdsMemo = null;
+
     public function isHr(): bool
     {
         return $this->role === 'hr';
+    }
+
+    public function isExecutiveAdmin(): bool
+    {
+        if (!$this->isHr()) {
+            return false;
+        }
+        $this->loadMissing('employee.position');
+        return (bool) $this->employee?->isExecutive();
+    }
+
+    public function canEditEmployee(Employee $target): bool
+    {
+        if (!$this->isHr()) {
+            return false;
+        }
+
+        if ($this->employee && (int) $this->employee->id === (int) $target->id) {
+            return false;
+        }
+
+        if ($target->isExecutive()) {
+            return $this->isExecutiveAdmin();
+        }
+
+        return true;
+    }
+
+    public function canDeleteEmployee(Employee $target): bool
+    {
+        if (!$this->isHr()) {
+            return false;
+        }
+
+        if ($this->employee && (int) $this->employee->id === (int) $target->id) {
+            return false;
+        }
+
+        if ($target->isTopExecutive()) {
+            return false;
+        }
+
+        if ($target->isExecutive()) {
+            return $this->isExecutiveAdmin();
+        }
+
+        return true;
+    }
+
+    public function canAdjustPayroll(Employee $target): bool
+    {
+        return $this->canEditEmployee($target);
+    }
+
+    public function canCreateContractFor(Employee $target): bool
+    {
+        return $this->canEditEmployee($target);
+    }
+
+    public function isDepartmentManager(): bool
+    {
+        if ($this->isDeptManagerMemo !== null) {
+            return $this->isDeptManagerMemo;
+        }
+
+        if ($this->isHr() || !$this->employee) {
+            return $this->isDeptManagerMemo = false;
+        }
+
+        return $this->isDeptManagerMemo = $this->employee->subordinates()
+            ->where('status', '!=', 'resigned')
+            ->exists();
+    }
+
+    public function canManageTeam(): bool
+    {
+        return $this->isHr() || $this->isDepartmentManager();
+    }
+
+    public function subordinateEmployeeIds(): array
+    {
+        if ($this->subordinateIdsMemo !== null) {
+            return $this->subordinateIdsMemo;
+        }
+
+        if (!$this->employee) {
+            return $this->subordinateIdsMemo = [];
+        }
+
+        return $this->subordinateIdsMemo = $this->employee->subordinates()
+            ->where('status', '!=', 'resigned')
+            ->pluck('id')
+            ->all();
+    }
+
+    public function canReviewEmployeeRequest(int $targetEmployeeId): bool
+    {
+        if ($this->employee && (int) $this->employee->id === $targetEmployeeId) {
+            return false;
+        }
+
+        if ($this->isHr()) {
+            return true;
+        }
+
+        if ($this->isDepartmentManager()) {
+            return in_array($targetEmployeeId, $this->subordinateEmployeeIds(), true);
+        }
+
+        return false;
+    }
+
+    public function getRoleDisplayNameAttribute(): string
+    {
+        if ($this->isHr()) {
+            $this->loadMissing('employee.position');
+            if ($this->employee && $this->employee->isTopExecutive()) {
+                return 'Ban Giám đốc';
+            }
+            return 'HR Manager';
+        }
+
+        if ($this->isDepartmentManager()) {
+            return 'Quản lý phòng';
+        }
+
+        return 'Nhân viên';
     }
 
     public function isEmployee(): bool
@@ -53,13 +182,16 @@ class User extends Authenticatable
 
     public function getAvatarUrlAttribute()
     {
-        $avatarPath = $this->avatar ?: ($this->employee?->avatar);
-        if ($avatarPath) {
+        $avatarPath = $this->avatar;
+        if ($avatarPath && !str_contains($avatarPath, 'unsplash.com')) {
             if (str_starts_with($avatarPath, 'http://') || str_starts_with($avatarPath, 'https://')) {
                 return $avatarPath;
             }
             return asset($avatarPath);
         }
-        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80';
+        if ($this->employee) {
+            return $this->employee->avatar_url;
+        }
+        return asset('uploads/avatars/avatar_1.jpg');
     }
 }

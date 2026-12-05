@@ -8,9 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsHr
 {
-    /**
-     * Handle an incoming request.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (!auth()->check() || !auth()->user()->isHr()) {
@@ -20,4 +17,3 @@ class EnsureUserIsHr
         return $next($request);
     }
 }
-

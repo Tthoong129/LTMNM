@@ -36,4 +36,3 @@ class Department extends Model
         return $this->hasMany(Employee::class)->where('status', '!=', 'resigned');
     }
 }
-

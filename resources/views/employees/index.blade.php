@@ -8,62 +8,38 @@
         <h4 class="fw-bold text-dark mb-0">Danh sách nhân viên</h4>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('employees.export', request()->query()) }}" class="btn btn-outline-secondary d-flex align-items-center gap-1 bg-white">
-            <i class="bi bi-download"></i>
-            <span>Xuất CSV</span>
+        <a href="{{ route('employees.export', request()->query()) }}" class="btn btn-outline-secondary bg-white">
+            Xuất Excel
         </a>
-        <a href="{{ route('employees.create') }}" class="btn btn-primary d-flex align-items-center gap-1">
-            <i class="bi bi-plus-lg"></i>
-            <span>Thêm nhân viên</span>
+        <a href="{{ route('employees.create') }}" class="btn btn-primary">
+            Thêm nhân viên
         </a>
     </div>
 </div>
 
-<!-- Quick Stats Bar -->
-<div class="row g-2 mb-3">
-    <div class="col-6 col-md-3">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Tổng nhân sự</div>
-                <div class="fs-5 fw-bold text-dark" id="statTotalDisplay">{{ $totalCount }}</div>
-            </div>
-            <i class="bi bi-people text-muted fs-4"></i>
-        </div>
+<div class="hrm-metrics-bar mb-3">
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Tổng nhân sự</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums" id="statTotalDisplay">{{ $totalCount }}</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Chính thức</div>
-                <div class="fs-5 fw-bold text-success">{{ $activeCount }}</div>
-            </div>
-            <i class="bi bi-person-check text-success fs-4"></i>
-        </div>
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Chính thức</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $activeCount }}</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Thử việc</div>
-                <div class="fs-5 fw-bold text-warning-emphasis">{{ $probationCount }}</div>
-            </div>
-            <i class="bi bi-hourglass text-warning-emphasis fs-4"></i>
-        </div>
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Thử việc</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $probationCount }}</div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Đã thôi việc</div>
-                <div class="fs-5 fw-bold text-secondary">{{ $resignedCount }}</div>
-            </div>
-            <i class="bi bi-person-x text-secondary fs-4"></i>
-        </div>
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Đã thôi việc</div>
+        <div class="fs-4 fw-semibold text-muted tabular-nums">{{ $resignedCount }}</div>
     </div>
 </div>
 
-<!-- Filter and Search Bar -->
 <div class="card mb-3">
     <div class="card-body p-2 p-md-3">
         <form id="employeeFilterForm" method="GET" action="{{ route('employees.index') }}" class="row g-2 align-items-center">
-            <!-- Search Query (AJAX Live Search) -->
+
             <div class="col-md-4 position-relative">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light text-muted"><i class="bi bi-search"></i></span>
@@ -74,7 +50,6 @@
                 </div>
             </div>
 
-            <!-- Department Filter -->
             <div class="col-md-3">
                 <select id="departmentFilter" name="department_id" class="form-select form-select-sm">
                     <option value="">Tất cả phòng ban</option>
@@ -86,7 +61,6 @@
                 </select>
             </div>
 
-            <!-- Status Filter -->
             <div class="col-md-2">
                 <select id="statusFilter" name="status" class="form-select form-select-sm">
                     <option value="">Tất cả trạng thái</option>
@@ -97,7 +71,6 @@
                 </select>
             </div>
 
-            <!-- Buttons -->
             <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill">
                     Lọc
@@ -106,7 +79,6 @@
                     <i class="bi bi-arrow-counterclockwise"></i>
                 </a>
 
-                <!-- Toggle Table / Grid -->
                 <div class="btn-group btn-group-sm" role="group">
                     <a href="{{ request()->fullUrlWithQuery(['view' => 'table']) }}" class="btn btn-outline-secondary {{ $viewMode == 'table' ? 'active' : '' }}" title="Dạng bảng">
                         <i class="bi bi-list-ul"></i>
@@ -121,7 +93,7 @@
 </div>
 
 @if($viewMode === 'grid')
-    <!-- Grid Cards View -->
+
     <div class="row g-3 mb-4">
         @forelse($employees as $emp)
             <div class="col-md-6 col-xl-4">
@@ -156,9 +128,15 @@
                             <a href="{{ route('employees.show', $emp->id) }}" class="btn btn-sm btn-outline-primary flex-fill">
                                 Chi tiết
                             </a>
-                            <a href="{{ route('employees.edit', $emp->id) }}" class="btn btn-sm btn-light border" title="Sửa">
-                                <i class="bi bi-pencil"></i>
-                            </a>
+                            @if(Auth::user()->canEditEmployee($emp))
+                                <a href="{{ route('employees.edit', $emp->id) }}" class="btn btn-sm btn-light border" title="Sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            @else
+                                <span class="btn btn-sm btn-light border text-muted" style="cursor: not-allowed;" title="Hồ sơ được bảo vệ (chỉ xem)">
+                                    <i class="bi bi-shield-lock"></i>
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -170,31 +148,27 @@
         @endforelse
     </div>
 @else
-    <!-- Table View with AJAX Live Search Target -->
-    <div class="card mb-3">
-        <div class="table-responsive">
-            <table class="table table-custom align-middle">
-                <thead>
-                    <tr>
-                        <th>Nhân viên</th>
-                        <th>Phòng ban</th>
-                        <th>Chức danh</th>
-                        <th>Liên hệ</th>
-                        <th>Hợp đồng</th>
-                        <th>Lương cơ bản</th>
-                        <th>Trạng thái</th>
-                        <th class="text-end">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody id="employeeTableBody">
-                    @include('employees.partials.table_rows', ['employees' => $employees])
-                </tbody>
-            </table>
-        </div>
+
+    <div class="table-responsive mb-3">
+        <table class="table hrm-float-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Phòng ban &amp; Chức danh</th>
+                    <th>Liên hệ</th>
+                    <th>Hợp đồng</th>
+                    <th class="text-end">Lương cơ bản</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTableBody">
+                @include('employees.partials.table_rows', ['employees' => $employees])
+            </tbody>
+        </table>
     </div>
 @endif
 
-<!-- Pagination Container -->
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div id="paginationInfo" class="text-muted small">
         Hiển thị {{ $employees->firstItem() ?? 0 }}-{{ $employees->lastItem() ?? 0 }} trên tổng số <span id="totalItemsCount">{{ $employees->total() }}</span> nhân viên

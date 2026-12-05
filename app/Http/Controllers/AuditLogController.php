@@ -8,9 +8,6 @@ use App\Models\User;
 
 class AuditLogController extends Controller
 {
-    /**
-     * Tra cứu Nhật ký hoạt động hệ thống (Audit Log)
-     */
     public function index(Request $request)
     {
         $action = $request->query('action');

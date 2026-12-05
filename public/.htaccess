@@ -18,6 +18,10 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
+    # Never boot PHP/Laravel for missing static assets (prevents Entry Process spikes)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule \.(css|js|jpg|jpeg|png|gif|svg|ico|webp|woff|woff2|ttf|eot|map|json|xml)$ - [R=404,L,NC]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f

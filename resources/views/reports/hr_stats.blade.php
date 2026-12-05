@@ -8,14 +8,12 @@
         <h4 class="fw-bold text-dark mb-0">Thống kê cơ cấu nhân sự</h4>
     </div>
     <div>
-        <a href="{{ route('employees.export') }}" class="btn btn-outline-secondary d-flex align-items-center gap-1 bg-white">
-            <i class="bi bi-download"></i>
-            <span>Xuất dữ liệu</span>
+        <a href="{{ route('employees.export') }}" class="btn btn-outline-secondary bg-white">
+            Xuất dữ liệu
         </a>
     </div>
 </div>
 
-<!-- 4 Top Cards -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-md-3">
         <div class="p-2 bg-white rounded border">
@@ -47,9 +45,8 @@
     </div>
 </div>
 
-<!-- Charts Section -->
 <div class="row g-3 mb-3">
-    <!-- Chart: Độ tuổi -->
+
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header bg-white py-2">
@@ -63,7 +60,6 @@
         </div>
     </div>
 
-    <!-- Chart: Giới tính -->
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header bg-white py-2">
@@ -77,7 +73,6 @@
         </div>
     </div>
 
-    <!-- Chart: Loại hợp đồng -->
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header bg-white py-2">
@@ -100,7 +95,6 @@
     </div>
 </div>
 
-<!-- Department Headcount Breakdown Table -->
 <div class="card mb-3">
     <div class="card-header bg-white py-2">
         <span class="fw-semibold text-dark">Phân bổ nhân lực theo phòng ban</span>
@@ -147,7 +141,6 @@
 @section('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // 1. Age Chart
         const ageCtx = document.getElementById('ageChart');
         if (ageCtx) {
             new Chart(ageCtx, {
@@ -171,7 +164,6 @@
             });
         }
 
-        // 2. Gender Chart
         const genderCtx = document.getElementById('genderChart');
         if (genderCtx) {
             new Chart(genderCtx, {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -57,14 +58,14 @@ class Attendance extends Model
     public function getStatusBadgeAttribute(): string
     {
         return match ($this->status) {
-            'present' => '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>Đúng giờ</span>',
-            'late' => '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-clock-history me-1"></i>Đi muộn</span>',
-            'early_leave' => '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1"><i class="bi bi-box-arrow-right me-1"></i>Về sớm</span>',
-            'late_and_early' => '<span class="badge bg-warning-subtle text-danger border border-warning-subtle px-2 py-1"><i class="bi bi-exclamation-triangle me-1"></i>Muộn & Về sớm</span>',
-            'absent' => '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-x-circle-fill me-1"></i>Vắng mặt</span>',
-            'leave' => '<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"><i class="bi bi-calendar2-check me-1"></i>Nghỉ phép</span>',
-            'holiday' => '<span class="badge bg-secondary-subtle text-secondary border px-2 py-1">Nghỉ lễ/Tuần</span>',
-            default => '<span class="badge bg-light text-dark px-2 py-1">' . $this->status . '</span>',
+            'present' => '<span class="hrm-status hrm-status-success"><span class="hrm-dot"></span>Đúng giờ</span>',
+            'late' => '<span class="hrm-status hrm-status-warning"><span class="hrm-dot"></span>Đi muộn</span>',
+            'early_leave' => '<span class="hrm-status hrm-status-info"><span class="hrm-dot"></span>Về sớm</span>',
+            'late_and_early' => '<span class="hrm-status hrm-status-danger"><span class="hrm-dot"></span>Muộn & Về sớm</span>',
+            'absent' => '<span class="hrm-status hrm-status-danger"><span class="hrm-dot"></span>Vắng mặt</span>',
+            'leave' => '<span class="hrm-status hrm-status-primary"><span class="hrm-dot"></span>Nghỉ phép</span>',
+            'holiday' => '<span class="hrm-status hrm-status-muted"><span class="hrm-dot"></span>Nghỉ lễ</span>',
+            default => '<span class="hrm-status hrm-status-muted">' . e($this->status) . '</span>',
         };
     }
 
@@ -89,5 +90,30 @@ class Attendance extends Model
         }
         return asset(ltrim($this->photo_out, '/'));
     }
-}
 
+    public static function formatDuration(float $hours, ?int $exactMinutes = null): string
+    {
+        $safeHours = max(0.0, $hours);
+
+        if ($safeHours < 1.0) {
+            $minutes = $exactMinutes !== null ? max(0, $exactMinutes) : (int) round($safeHours * 60);
+            return "{$minutes} phút";
+        }
+
+        return rtrim(rtrim(number_format($safeHours, 2, '.', ''), '0'), '.') . 'h';
+    }
+
+    public function getWorkDurationLabelAttribute(): string
+    {
+        $hours = (float) $this->work_hours;
+
+        if ($hours < 1.0 && $this->check_in && $this->check_out) {
+            $in = Carbon::createFromTimeString($this->check_in);
+            $out = Carbon::createFromTimeString($this->check_out);
+            $exactMinutes = $out->greaterThan($in) ? (int) $in->diffInMinutes($out) : 0;
+            return self::formatDuration($exactMinutes / 60, $exactMinutes);
+        }
+
+        return self::formatDuration($hours);
+    }
+}

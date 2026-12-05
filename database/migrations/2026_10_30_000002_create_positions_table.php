@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('code', 30)->nullable();
             $table->string('title', 150);
             $table->text('description')->nullable();
-            $table->string('level', 50)->default('Nhân viên'); // Thực tập sinh, Nhân viên, Chuyên viên, Trưởng nhóm, Trưởng phòng, Giám đốc
+            $table->string('level', 50)->default('Nhân viên');
             $table->decimal('base_salary_min', 15, 2)->default(0);
             $table->decimal('base_salary_max', 15, 2)->default(0);
             $table->timestamps();
@@ -26,4 +26,3 @@ return new class extends Migration
         Schema::dropIfExists('positions');
     }
 };
-

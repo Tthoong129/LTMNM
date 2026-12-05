@@ -1,20 +1,32 @@
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
-        Options -MultiViews
+        Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
 
     DirectoryIndex index.php
 
-    # 1. Forward asset requests to public directory if file exists there
+    # 0. Block direct HTTP access to sensitive files and internal Laravel folders
+    RewriteRule ^(\.env|\.git|composer\.(json|lock)|package\.json|vite\.config\.js|phpunit\.xml|artisan|README\.md) - [F,L,NC]
+    RewriteRule \.(sql|sqlite|sqlite3|db|log|bak|zip|sh|py)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|\.well-known)(/|$) - [F,L,NC]
+
+    # Handle Authorization & XSRF Headers
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # 1. Forward asset requests to public directory (missing assets return fast 404 in public/.htaccess)
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} !/public/
-    RewriteCond %{REQUEST_URI} \.(css|js|jpg|jpeg|png|gif|svg|ico|webp|woff|woff2|ttf|eot)$ [NC]
+    RewriteCond %{REQUEST_URI} \.(css|js|jpg|jpeg|png|gif|svg|ico|webp|woff|woff2|ttf|eot|txt|map|json|xml)$ [NC]
     RewriteRule ^(.*)$ public/$1 [L]
 
-    # 2. Send all application requests to index.php
+    # 2. Route root / and all non-file/non-dir application requests to index.php
+    RewriteRule ^$ index.php [L]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]

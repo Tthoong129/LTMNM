@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('email', 100)->nullable();
             $table->string('location', 200)->nullable();
             $table->decimal('budget', 15, 2)->default(0);
-            $table->string('status', 20)->default('active'); // active, inactive
+            $table->string('status', 20)->default('active');
             $table->timestamps();
         });
     }
@@ -28,4 +28,3 @@ return new class extends Migration
         Schema::dropIfExists('departments');
     }
 };
-

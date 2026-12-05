@@ -19,7 +19,6 @@ class HrmSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Phong ban (6 Phong ban thuc te)
         $departmentsData = [
             [
                 'code' => 'BGD',
@@ -95,7 +94,6 @@ class HrmSeeder extends Seeder
             $deptModels[$d['code']] = $dept;
         }
 
-        // 2. Chuc vu (17 Chuc vu ro rang)
         $positionsData = [
             ['dept' => 'BGD', 'code' => 'CEO', 'title' => 'Tổng Giám đốc (CEO)', 'level' => 'Giám đốc', 'min' => 50000000, 'max' => 100000000, 'desc' => 'Điều hành toàn bộ chiến lược và hoạt động doanh nghiệp'],
             ['dept' => 'BGD', 'code' => 'COO', 'title' => 'Phó Tổng Giám đốc (COO)', 'level' => 'Giám đốc', 'min' => 40000000, 'max' => 70000000, 'desc' => 'Chỉ đạo vận hành và triển khai kế hoạch sản xuất kinh doanh'],
@@ -131,12 +129,11 @@ class HrmSeeder extends Seeder
             $posModels[$p['code']] = $pos;
         }
 
-        // 3. Danh sach 22 Nhan su thuc te (Real Profiles + Local Human Avatars)
         $defaultPassword = Hash::make('password123');
         $adminPassword = Hash::make('admin123');
 
         $employeesData = [
-            // 1. CEO
+
             [
                 'code' => 'EMP-001', 'last_name' => 'Nguyễn Hoàng', 'first_name' => 'Nam', 'gender' => 'Nam',
                 'dept' => 'BGD', 'pos' => 'CEO', 'salary' => 65000000, 'role' => 'hr',
@@ -148,7 +145,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Nguyễn Văn Hùng', 'contact_rel' => 'Bố', 'contact_phone' => '0912111222',
                 'notes' => 'Người đại diện theo pháp luật của công ty.',
             ],
-            // 2. COO
+
             [
                 'code' => 'EMP-002', 'last_name' => 'Phạm Quang', 'first_name' => 'Huy', 'gender' => 'Nam',
                 'dept' => 'BGD', 'pos' => 'COO', 'salary' => 48000000, 'role' => 'employee',
@@ -160,7 +157,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Phạm Thị Mai', 'contact_rel' => 'Vợ', 'contact_phone' => '0912555666',
                 'notes' => 'Ủy quyền ký duyệt chứng từ mua sắm và vận hành.',
             ],
-            // 3. BUI TAN THONG (Lead Engineer)
+
             [
                 'code' => 'EMP-003', 'last_name' => 'Bùi Tấn', 'first_name' => 'Thông', 'gender' => 'Nam',
                 'dept' => 'IT', 'pos' => 'DEV_LEAD', 'salary' => 32000000, 'role' => 'employee',
@@ -172,7 +169,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Bùi Văn Thành', 'contact_rel' => 'Bố', 'contact_phone' => '0988111222',
                 'notes' => 'Kỹ sư phụ trách kiến trúc và phát triển phần mềm nội bộ.',
             ],
-            // 4. IT LEAD
+
             [
                 'code' => 'EMP-004', 'last_name' => 'Vũ Quốc', 'first_name' => 'Đạt', 'gender' => 'Nam',
                 'dept' => 'IT', 'pos' => 'IT_LEAD', 'salary' => 42000000, 'role' => 'employee',
@@ -184,7 +181,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Vũ Văn Nam', 'contact_rel' => 'Anh trai', 'contact_phone' => '0938111222',
                 'notes' => 'Đã hoàn thành chứng chỉ AWS Solutions Architect Professional.',
             ],
-            // 5. DEV FE
+
             [
                 'code' => 'EMP-005', 'last_name' => 'Nguyễn Văn', 'first_name' => 'An', 'gender' => 'Nam',
                 'dept' => 'IT', 'pos' => 'DEV_FE', 'salary' => 26000000, 'role' => 'employee',
@@ -196,7 +193,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Lê Thị Mai', 'contact_rel' => 'Mẹ', 'contact_phone' => '0977111222',
                 'notes' => 'Chuyển từ thử việc sang chính thức từ tháng 06/2022.',
             ],
-            // 6. DEV BE
+
             [
                 'code' => 'EMP-006', 'last_name' => 'Lê Hoàng', 'first_name' => 'Long', 'gender' => 'Nam',
                 'dept' => 'IT', 'pos' => 'DEV_BE', 'salary' => 28000000, 'role' => 'employee',
@@ -208,7 +205,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Nguyễn Thu Hà', 'contact_rel' => 'Vợ', 'contact_phone' => '0966111222',
                 'notes' => 'Đã nộp đủ hồ sơ gốc và chứng chỉ công chứng.',
             ],
-            // 7. HR LEAD
+
             [
                 'code' => 'EMP-007', 'last_name' => 'Trần Thị Mai', 'first_name' => 'Phương', 'gender' => 'Nữ',
                 'dept' => 'HR', 'pos' => 'HR_LEAD', 'salary' => 35000000, 'role' => 'hr',
@@ -220,7 +217,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Trần Văn Hải', 'contact_rel' => 'Bố', 'contact_phone' => '0909111222',
                 'notes' => 'Quản trị viên phụ trách phân quyền và phê duyệt toàn hệ thống.',
             ],
-            // 8. HR REC
+
             [
                 'code' => 'EMP-008', 'last_name' => 'Ngô Thị Kim', 'first_name' => 'Ngân', 'gender' => 'Nữ',
                 'dept' => 'HR', 'pos' => 'HR_REC', 'salary' => 17500000, 'role' => 'employee',
@@ -232,7 +229,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Ngô Văn Toàn', 'contact_rel' => 'Bố', 'contact_phone' => '0989111222',
                 'notes' => null,
             ],
-            // 9. HR CB
+
             [
                 'code' => 'EMP-009', 'last_name' => 'Hoàng Thùy', 'first_name' => 'Linh', 'gender' => 'Nữ',
                 'dept' => 'HR', 'pos' => 'HR_CB', 'salary' => 19000000, 'role' => 'employee',
@@ -244,7 +241,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Hoàng Văn Đức', 'contact_rel' => 'Bố', 'contact_phone' => '0918111222',
                 'notes' => 'Chuyên viên phụ trách bảng lương và bảo hiểm xã hội.',
             ],
-            // 10. ACC LEAD
+
             [
                 'code' => 'EMP-010', 'last_name' => 'Lê Thanh', 'first_name' => 'Bình', 'gender' => 'Nam',
                 'dept' => 'KT', 'pos' => 'ACC_LEAD', 'salary' => 38000000, 'role' => 'employee',
@@ -256,7 +253,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Trần Thị Thu', 'contact_rel' => 'Vợ', 'contact_phone' => '0908555666',
                 'notes' => 'Có chứng chỉ Kế toán trưởng do Bộ Tài chính cấp.',
             ],
-            // 11. ACC STAFF 1
+
             [
                 'code' => 'EMP-011', 'last_name' => 'Dương Ngọc', 'first_name' => 'Hương', 'gender' => 'Nữ',
                 'dept' => 'KT', 'pos' => 'ACC_STAFF', 'salary' => 18000000, 'role' => 'employee',
@@ -268,7 +265,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Dương Văn Hải', 'contact_rel' => 'Bố', 'contact_phone' => '0933111222',
                 'notes' => null,
             ],
-            // 12. DEVOPS
+
             [
                 'code' => 'EMP-012', 'last_name' => 'Hoàng Minh', 'first_name' => 'Tuấn', 'gender' => 'Nam',
                 'dept' => 'IT', 'pos' => 'DEVOPS', 'salary' => 36000000, 'role' => 'employee',
@@ -280,7 +277,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Hoàng Văn Lâm', 'contact_rel' => 'Bố', 'contact_phone' => '0907111222',
                 'notes' => 'Quản trị hệ thống máy chủ và bảo mật mạng.',
             ],
-            // 13. SALE LEAD
+
             [
                 'code' => 'EMP-013', 'last_name' => 'Lê Minh', 'first_name' => 'Đức', 'gender' => 'Nam',
                 'dept' => 'KD', 'pos' => 'SALE_LEAD', 'salary' => 36000000, 'role' => 'employee',
@@ -292,7 +289,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Lê Văn Quyết', 'contact_rel' => 'Bố', 'contact_phone' => '0913111222',
                 'notes' => null,
             ],
-            // 14. QA TESTER
+
             [
                 'code' => 'EMP-014', 'last_name' => 'Phạm Quỳnh', 'first_name' => 'Trang', 'gender' => 'Nữ',
                 'dept' => 'IT', 'pos' => 'TESTER', 'salary' => 17000000, 'role' => 'employee',
@@ -304,7 +301,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Phạm Văn Hòa', 'contact_rel' => 'Bố', 'contact_phone' => '0978111222',
                 'notes' => 'Chuẩn bị làm thủ tục gia hạn hợp đồng lao động đợt tới.',
             ],
-            // 15. MKT LEAD
+
             [
                 'code' => 'EMP-015', 'last_name' => 'Vũ Thảo', 'first_name' => 'Vy', 'gender' => 'Nữ',
                 'dept' => 'MKT', 'pos' => 'MKT_LEAD', 'salary' => 32000000, 'role' => 'employee',
@@ -316,7 +313,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Vũ Đình Cường', 'contact_rel' => 'Bố', 'contact_phone' => '0902111222',
                 'notes' => null,
             ],
-            // 16. SALE B2B
+
             [
                 'code' => 'EMP-016', 'last_name' => 'Phan Nhật', 'first_name' => 'Quang', 'gender' => 'Nam',
                 'dept' => 'KD', 'pos' => 'SALE_STAFF', 'salary' => 20000000, 'role' => 'employee',
@@ -328,7 +325,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Phan Văn Hậu', 'contact_rel' => 'Bố', 'contact_phone' => '0968111222',
                 'notes' => null,
             ],
-            // 17. ACC STAFF 2
+
             [
                 'code' => 'EMP-017', 'last_name' => 'Phạm Thùy', 'first_name' => 'Linh', 'gender' => 'Nữ',
                 'dept' => 'KT', 'pos' => 'ACC_STAFF', 'salary' => 15000000, 'role' => 'employee',
@@ -340,7 +337,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Phạm Văn Tuấn', 'contact_rel' => 'Bố', 'contact_phone' => '0945111222',
                 'notes' => null,
             ],
-            // 18. MKT CONTENT
+
             [
                 'code' => 'EMP-018', 'last_name' => 'Đỗ Tuấn', 'first_name' => 'Kiệt', 'gender' => 'Nam',
                 'dept' => 'MKT', 'pos' => 'MKT_CONTENT', 'salary' => 15000000, 'role' => 'employee',
@@ -352,7 +349,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Đỗ Văn Thành', 'contact_rel' => 'Bố', 'contact_phone' => '0979111222',
                 'notes' => 'Hợp đồng xác định thời hạn 1 năm, chuẩn bị xét duyệt tái ký.',
             ],
-            // 19. CSKH
+
             [
                 'code' => 'EMP-019', 'last_name' => 'Trần Thị Thu', 'first_name' => 'Hà', 'gender' => 'Nữ',
                 'dept' => 'KD', 'pos' => 'SALE_STAFF', 'salary' => 19000000, 'role' => 'employee',
@@ -364,7 +361,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Trần Văn Tiến', 'contact_rel' => 'Bố', 'contact_phone' => '0984111222',
                 'notes' => 'Đã nộp giấy tờ đăng ký giảm trừ người phụ thuộc.',
             ],
-            // 20. UI/UX DESIGNER
+
             [
                 'code' => 'EMP-020', 'last_name' => 'Nguyễn Khánh', 'first_name' => 'Huyền', 'gender' => 'Nữ',
                 'dept' => 'MKT', 'pos' => 'MKT_DESIGN', 'salary' => 18500000, 'role' => 'employee',
@@ -376,7 +373,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Nguyễn Văn Quang', 'contact_rel' => 'Bố', 'contact_phone' => '0919111222',
                 'notes' => null,
             ],
-            // 21. DIGITAL MARKETING
+
             [
                 'code' => 'EMP-021', 'last_name' => 'Trịnh Minh', 'first_name' => 'Khang', 'gender' => 'Nam',
                 'dept' => 'MKT', 'pos' => 'MKT_CONTENT', 'salary' => 18000000, 'role' => 'employee',
@@ -388,7 +385,7 @@ class HrmSeeder extends Seeder
                 'contact_name' => 'Trịnh Văn Hưng', 'contact_rel' => 'Bố', 'contact_phone' => '0937111222',
                 'notes' => null,
             ],
-            // 22. HR INTERN
+
             [
                 'code' => 'EMP-022', 'last_name' => 'Lâm Mỹ', 'first_name' => 'Duyên', 'gender' => 'Nữ',
                 'dept' => 'HR', 'pos' => 'HR_REC', 'salary' => 12000000, 'role' => 'employee',
@@ -439,9 +436,11 @@ class HrmSeeder extends Seeder
                 'contract_type' => $empData['contract'],
                 'salary' => $empData['salary'],
                 'status' => 'active',
+                'is_attendance_exempt' => ($posModels[$empData['pos']]->level === 'Giám đốc'),
                 'bank_name' => $empData['bank'],
                 'bank_account_number' => $empData['bank_acc'],
                 'tax_code' => $empData['tax'],
+                'dependents_count' => ($empData['code'] === 'EMP-019' ? 1 : 0),
                 'emergency_contact_name' => $empData['contact_name'],
                 'emergency_contact_phone' => $empData['contact_phone'],
                 'emergency_contact_relation' => $empData['contact_rel'],
@@ -452,7 +451,6 @@ class HrmSeeder extends Seeder
             $employeeModels[] = $emp;
         }
 
-        // Tạo thêm tài khoản phụ hr@company.com nếu cần đăng nhập song song
         if (!User::where('email', 'hr@company.com')->exists()) {
             User::create([
                 'name' => 'Trần Thị Mai Phương',
@@ -465,15 +463,14 @@ class HrmSeeder extends Seeder
             ]);
         }
 
-        // Thiết lập mối quan hệ Quản lý (manager_id)
-        $ceo = $employeeModels[0];    // Nam
-        $coo = $employeeModels[1];    // Huy
-        $thong = $employeeModels[2];  // Thông
-        $itLead = $employeeModels[3]; // Đạt
-        $hrLead = $employeeModels[6]; // Phương
-        $accLead = $employeeModels[9]; // Bình
-        $saleLead = $employeeModels[12]; // Đức
-        $mktLead = $employeeModels[14]; // Vy
+        $ceo = $employeeModels[0];
+        $coo = $employeeModels[1];
+        $thong = $employeeModels[2];
+        $itLead = $employeeModels[3];
+        $hrLead = $employeeModels[6];
+        $accLead = $employeeModels[9];
+        $saleLead = $employeeModels[12];
+        $mktLead = $employeeModels[14];
 
         $leadMap = [
             'IT' => $itLead->id,
@@ -493,7 +490,6 @@ class HrmSeeder extends Seeder
             }
         }
 
-        // 4. Cham cong Thuc te co Anh Chup Camera (Tháng 10/2026 và đầu tháng 11/2026)
         $startDate = Carbon::create(2026, 10, 1);
         $endDate = Carbon::create(2026, 10, 31);
         $period = new \DatePeriod($startDate, new \DateInterval('P1D'), $endDate->copy()->addDay());
@@ -525,7 +521,6 @@ class HrmSeeder extends Seeder
                 $rand = rand(1, 100);
 
                 if ($rand <= 88) {
-                    // Di dung gio
                     $inHour = (rand(1, 10) <= 8) ? 7 : 8;
                     $inMinute = ($inHour == 7) ? rand(45, 59) : 0;
                     $checkIn = sprintf('%02d:%02d:00', $inHour, $inMinute);
@@ -555,7 +550,6 @@ class HrmSeeder extends Seeder
                         'updated_at' => $date->copy()->setTime($outHour, $outMinute),
                     ];
                 } elseif ($rand <= 96) {
-                    // Di muon
                     $lateMin = rand(6, 25);
                     $checkIn = sprintf('08:%02d:00', $lateMin);
                     $checkOut = '17:45:00';
@@ -583,17 +577,15 @@ class HrmSeeder extends Seeder
             }
         }
 
-        // Chèn vào CSDL theo từng batch 100 bản ghi để tối ưu
         foreach (array_chunk($attendancesToInsert, 100) as $chunk) {
             DB::table('attendances')->insert($chunk);
         }
 
-        // 5. Don xin nghi phep (Leave Requests thuc te)
-        $adminUserId = $employeeModels[6]->user_id; // HR Lead Phuong
+        $adminUserId = $employeeModels[6]->user_id;
 
         $leaveData = [
             [
-                'emp' => $employeeModels[2]->id, // Thong
+                'emp' => $employeeModels[2]->id,
                 'type' => 'annual',
                 'start' => '2026-10-16', 'end' => '2026-10-16', 'days' => 1.0,
                 'reason' => 'Nghỉ phép giải quyết công việc cá nhân gia đình',
@@ -602,7 +594,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => 'Đã duyệt trừ vào quỹ phép năm còn lại',
             ],
             [
-                'emp' => $employeeModels[4]->id, // An
+                'emp' => $employeeModels[4]->id,
                 'type' => 'annual',
                 'start' => '2026-10-12', 'end' => '2026-10-13', 'days' => 2.0,
                 'reason' => 'Nghỉ phép đi du lịch cùng gia đình tại Đà Lạt',
@@ -611,7 +603,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => 'Đã duyệt theo phép năm',
             ],
             [
-                'emp' => $employeeModels[5]->id, // Long
+                'emp' => $employeeModels[5]->id,
                 'type' => 'sick',
                 'start' => '2026-10-20', 'end' => '2026-10-21', 'days' => 2.0,
                 'reason' => 'Bị cảm sốt theo dõi y tế có giấy khám của bác sĩ',
@@ -620,7 +612,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => 'Đã duyệt chế độ nghỉ ốm hưởng BHXH',
             ],
             [
-                'emp' => $employeeModels[12]->id, // Duc
+                'emp' => $employeeModels[12]->id,
                 'type' => 'business',
                 'start' => '2026-10-26', 'end' => '2026-10-27', 'days' => 2.0,
                 'reason' => 'Đi công tác Hà Nội ký kết hợp đồng với đối tác',
@@ -629,7 +621,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => 'Đã phê duyệt công tác phí theo quy chế',
             ],
             [
-                'emp' => $employeeModels[7]->id, // Ngan
+                'emp' => $employeeModels[7]->id,
                 'type' => 'annual',
                 'start' => '2026-11-04', 'end' => '2026-11-05', 'days' => 2.0,
                 'reason' => 'Về quê ăn cưới em gái ruột',
@@ -638,7 +630,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => null,
             ],
             [
-                'emp' => $employeeModels[13]->id, // Trang
+                'emp' => $employeeModels[13]->id,
                 'type' => 'unpaid',
                 'start' => '2026-11-06', 'end' => '2026-11-06', 'days' => 1.0,
                 'reason' => 'Giải quyết việc riêng gia đình đột xuất',
@@ -647,7 +639,7 @@ class HrmSeeder extends Seeder
                 'approval_note' => null,
             ],
             [
-                'emp' => $employeeModels[16]->id, // Linh
+                'emp' => $employeeModels[16]->id,
                 'type' => 'annual',
                 'start' => '2026-10-22', 'end' => '2026-10-22', 'days' => 1.0,
                 'reason' => 'Đi thi sát hạch bằng lái xe ô tô',
@@ -671,12 +663,10 @@ class HrmSeeder extends Seeder
             ]);
         }
 
-        // 6. Tinh Bang Luong Thang 10/2026 (Payroll tu dong cho tat ca 22 nhan su)
         $standardWorkDays = 22;
         foreach ($employeeModels as $emp) {
             $baseSalary = (float)$emp->salary;
 
-            // Thống kê công từ bảng attendances tháng 10
             $attStats = Attendance::where('employee_id', $emp->id)
                 ->whereBetween('date', ['2026-10-01', '2026-10-31'])
                 ->selectRaw('COUNT(*) as total_days, SUM(overtime_hours) as ot_hours, SUM(late_minutes) as total_late')
@@ -689,21 +679,17 @@ class HrmSeeder extends Seeder
                 ->where('status', 'late')
                 ->count());
 
-            // Công thức chuẩn doanh nghiệp
             $hourlyRate = ($baseSalary / $standardWorkDays) / 8;
             $overtimePay = round($hourlyRate * 1.5 * $otHours);
 
-            // Phụ cấp ăn trưa 730,000 + phụ cấp chức vụ
             $isLeader = in_array($emp->position->level, ['Giám đốc', 'Trưởng phòng']);
             $allowance = 730000 + ($isLeader ? 2500000 : 500000);
             $bonus = ($actualDays >= 22 && $lateCount == 0) ? 1000000 : 0;
             $lateDeduction = $lateCount * 100000;
 
-            // Trích BHXH 10.5% (BHXH 8%, BHYT 1.5%, BHTN 1%), mức trần 36,000,000
             $insuredSalary = min($baseSalary, 36000000);
             $socialInsurance = round($insuredSalary * 0.105);
 
-            // Thuế TNCN lũy tiến
             $taxableIncome = max(0, $baseSalary - 11000000 - $socialInsurance);
             $tax = 0;
             if ($taxableIncome > 0) {
@@ -717,7 +703,6 @@ class HrmSeeder extends Seeder
             }
             $tax = round($tax);
 
-            // Lương thực tế theo ngày công
             $salaryByWorkDays = round(($baseSalary / $standardWorkDays) * $actualDays);
             $netSalary = $salaryByWorkDays + $overtimePay + $allowance + $bonus - $lateDeduction - $socialInsurance - $tax;
 
@@ -741,7 +726,6 @@ class HrmSeeder extends Seeder
             ]);
         }
 
-        // 7. Thong bao noi bo doanh nghiep (Announcements)
         $announcements = [
             [
                 'title' => 'Thông báo vinh danh tập thể và cá nhân có thành tích xuất sắc Quý 3/2026',

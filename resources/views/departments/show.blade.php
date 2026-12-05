@@ -12,7 +12,6 @@
     </nav>
 </div>
 
-<!-- Header Card -->
 <div class="card mb-3">
     <div class="card-body p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
@@ -33,14 +32,13 @@
 
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editDeptModal">
-                    <i class="bi bi-pencil me-1"></i>Sửa phòng ban
+                    Sửa phòng ban
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- 3 Stat Mini Cards -->
 <div class="row g-2 mb-3">
     <div class="col-md-4">
         <div class="p-2 bg-white rounded border">
@@ -63,7 +61,7 @@
 </div>
 
 <div class="row g-3">
-    <!-- Cột trái: Danh sách nhân viên trong phòng -->
+
     <div class="col-lg-8">
         <div class="card">
             <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
@@ -119,7 +117,6 @@
         </div>
     </div>
 
-    <!-- Cột phải: Danh mục các vị trí công tác -->
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header bg-white py-2">
@@ -147,7 +144,6 @@
     </div>
 </div>
 
-<!-- Modal Chỉnh Sửa Phòng Ban -->
 <div class="modal fade" id="editDeptModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form action="{{ route('departments.update', $department->id) }}" method="POST" class="modal-content">

@@ -12,13 +12,13 @@
         </div>
 
         <div class="d-flex gap-2">
-            <span class="badge bg-light text-dark border px-3 py-2 fs-6 rounded-pill">
-                <i class="bi bi-shield-lock text-success me-1"></i> Tính năng tuân thủ bảo mật doanh nghiệp
+            <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill">
+                <span class="hrm-dot bg-success"></span>
+                <span>Tính năng tuân thủ bảo mật doanh nghiệp</span>
             </span>
         </div>
     </div>
 
-    <!-- Filter Card -->
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-body p-3">
             <form method="GET" action="{{ route('audit_logs.index') }}" class="row g-2 align-items-end">
@@ -54,9 +54,9 @@
 
                 <div class="col-md-3 d-flex gap-2">
                     <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
-                        <i class="bi bi-search me-1"></i> Lọc nhật ký
+                        Lọc nhật ký
                     </button>
-                    <a href="{{ route('audit_logs.index') }}" class="btn btn-light btn-sm border">
+                    <a href="{{ route('audit_logs.index') }}" class="btn btn-outline-secondary btn-sm bg-white" title="Đặt lại">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 </div>
@@ -64,13 +64,11 @@
         </div>
     </div>
 
-    <!-- Table -->
-    <div class="card border-0 shadow-sm rounded-3">
+    <div class="card">
         <div class="card-body p-0">
             @if ($logs->isEmpty())
                 <div class="text-center py-5">
-                    <i class="bi bi-journal-x text-muted" style="font-size: 3rem;"></i>
-                    <h6 class="fw-semibold text-dark mt-2">Chưa có bản ghi nhật ký nào</h6>
+                    <h6 class="fw-semibold text-dark">Chưa có bản ghi nhật ký nào</h6>
                     <p class="text-muted small mb-0">Hệ thống chưa ghi nhận thao tác tương ứng với bộ lọc này.</p>
                 </div>
             @else
@@ -100,7 +98,7 @@
                                         'EXPORT' => 'bg-secondary-subtle text-secondary',
                                         default => 'bg-light text-dark border',
                                     };
-                                @endphp
+@endphp
                                 <tr>
                                     <td class="text-muted">
                                         {{ $log->created_at->format('d/m/Y H:i:s') }}
@@ -127,8 +125,8 @@
                                     <td class="font-sans-serif">
                                         <div class="text-dark">{{ $log->description }}</div>
                                     </td>
-                                    <td class="text-muted small">
-                                        <i class="bi bi-hdd-network me-1"></i>{{ $log->ip_address ?? '127.0.0.1' }}
+                                    <td class="text-muted small tabular-nums">
+                                        {{ $log->ip_address ?? '127.0.0.1' }}
                                     </td>
                                     <td class="text-end font-sans-serif">
                                         @if ($log->old_values || $log->new_values)
@@ -136,7 +134,6 @@
                                                 <i class="bi bi-code-slash"></i>
                                             </button>
 
-                                            <!-- Modal Xem Diff JSON -->
                                             <div class="modal fade" id="diffModal{{ $log->id }}" tabindex="-1" aria-hidden="true">
                                                 <div class="modal-dialog modal-lg text-start">
                                                     <div class="modal-content">

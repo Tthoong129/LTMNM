@@ -52,11 +52,10 @@ class LeaveRequest extends Model
     public function getStatusBadgeAttribute(): string
     {
         return match ($this->status) {
-            'pending' => '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>Chờ duyệt</span>',
-            'approved' => '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check2-circle me-1"></i>Đã phê duyệt</span>',
-            'rejected' => '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-x-circle me-1"></i>Từ chối</span>',
-            default => '<span class="badge bg-light text-dark px-2 py-1">' . $this->status . '</span>',
+            'pending' => '<span class="hrm-status hrm-status-warning"><span class="hrm-dot"></span>Chờ duyệt</span>',
+            'approved' => '<span class="hrm-status hrm-status-success"><span class="hrm-dot"></span>Đã phê duyệt</span>',
+            'rejected' => '<span class="hrm-status hrm-status-danger"><span class="hrm-dot"></span>Từ chối</span>',
+            default => '<span class="hrm-status hrm-status-muted">' . e($this->status) . '</span>',
         };
     }
 }
-

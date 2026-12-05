@@ -6,14 +6,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Employee;
-use App\Models\ProfileChangeRequest;
 use App\Models\AuditLog;
+use App\Support\HrmValidation;
 
 class ProfileController extends Controller
 {
-    /**
-     * Xem thông tin hồ sơ của bản thân (My Profile)
-     */
     public function show()
     {
         $user = Auth::user();
@@ -26,9 +23,6 @@ class ProfileController extends Controller
         return view('profile.show', compact('user', 'employee'));
     }
 
-    /**
-     * Form chỉnh sửa thông tin hồ sơ cá nhân
-     */
     public function edit()
     {
         $user = Auth::user();
@@ -41,9 +35,6 @@ class ProfileController extends Controller
         return view('profile.edit', compact('user', 'employee'));
     }
 
-    /**
-     * Cập nhật ảnh đại diện cá nhân trực tiếp (Self-Service Instant Avatar)
-     */
     public function updateAvatar(Request $request)
     {
         $user = Auth::user();
@@ -84,10 +75,6 @@ class ProfileController extends Controller
         return back()->with('info', 'Vui lòng chọn file ảnh mới hoặc nhập đường dẫn ảnh.');
     }
 
-    /**
-     * Cập nhật thông tin hồ sơ cá nhân trực tiếp (Self-Service Direct Update)
-     * Người dùng tự cập nhật số điện thoại, quê quán, nơi ở, tài khoản ngân hàng và liên hệ khẩn cấp
-     */
     public function update(Request $request)
     {
         $user = Auth::user();
@@ -97,23 +84,32 @@ class ProfileController extends Controller
             return redirect()->route('dashboard')->with('error', 'Tài khoản chưa được liên kết hồ sơ nhân sự.');
         }
 
+        $request->merge([
+            'phone' => HrmValidation::normalizeDigits($request->input('phone')),
+            'id_card' => HrmValidation::normalizeDigits($request->input('id_card')),
+            'bank_account_number' => HrmValidation::normalizeDigits($request->input('bank_account_number')),
+            'emergency_contact_name' => HrmValidation::normalizeSpaces($request->input('emergency_contact_name')),
+            'emergency_contact_phone' => HrmValidation::normalizeDigits($request->input('emergency_contact_phone')),
+        ]);
+
         $request->validate([
-            'phone' => 'nullable|string|max:20',
+            'phone' => ['nullable', 'string', 'max:20', 'regex:' . HrmValidation::VN_PHONE_REGEX],
+            'id_card' => ['nullable', 'string', 'max:30', 'regex:' . HrmValidation::ID_CARD_REGEX, "unique:employees,id_card,{$employee->id}"],
             'hometown' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:255',
             'bank_name' => 'nullable|string|max:100',
-            'bank_account_number' => 'nullable|string|max:50',
-            'emergency_contact_name' => 'nullable|string|max:100',
-            'emergency_contact_phone' => 'nullable|string|max:20',
+            'bank_account_number' => ['nullable', 'string', 'max:50', 'regex:' . HrmValidation::BANK_ACCOUNT_REGEX],
+            'emergency_contact_name' => ['nullable', 'string', 'min:2', 'max:100', 'regex:' . HrmValidation::PERSON_NAME_REGEX],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:20', 'regex:' . HrmValidation::VN_PHONE_REGEX],
             'emergency_contact_relation' => 'nullable|string|max:50',
             'avatar_file' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'avatar' => 'nullable|string|max:500',
-        ], [
+        ], array_merge(HrmValidation::employeeMessages(), [
+            'id_card.max' => 'Số CCCD/CMND không được vượt quá 30 ký tự.',
             'avatar_file.image' => 'File tải lên phải là hình ảnh hợp lệ.',
             'avatar_file.max' => 'Dung lượng ảnh đại diện không quá 2MB.',
-        ]);
+        ]));
 
-        // Cập nhật avatar nếu có gửi kèm file hoặc URL
         if ($request->hasFile('avatar_file')) {
             $file = $request->file('avatar_file');
             $uploadDir = public_path('uploads/avatars');
@@ -133,6 +129,7 @@ class ProfileController extends Controller
         }
 
         $employee->phone = $request->input('phone');
+        $employee->id_card = $request->input('id_card');
         $employee->hometown = $request->input('hometown');
         $employee->address = $request->input('address');
         $employee->bank_name = $request->input('bank_name');
@@ -154,18 +151,16 @@ class ProfileController extends Controller
         return redirect()->route('profile.show')->with('success', 'Thông tin hồ sơ cá nhân của bạn đã được lưu và cập nhật thành công!');
     }
 
-    /**
-     * Thay đổi mật khẩu tài khoản
-     */
     public function changePassword(Request $request)
     {
         $request->validate([
             'current_password' => 'required',
-            'new_password' => 'required|string|min:6|confirmed',
+            'new_password' => 'required|string|min:6|different:current_password|confirmed',
         ], [
             'current_password.required' => 'Vui lòng nhập mật khẩu hiện tại.',
             'new_password.required' => 'Vui lòng nhập mật khẩu mới.',
             'new_password.min' => 'Mật khẩu mới phải có tối thiểu 6 ký tự.',
+            'new_password.different' => 'Mật khẩu mới không được trùng với mật khẩu hiện tại.',
             'new_password.confirmed' => 'Xác nhận mật khẩu mới không khớp.',
         ]);
 
@@ -182,4 +177,3 @@ class ProfileController extends Controller
         return back()->with('success', 'Đổi mật khẩu tài khoản thành công!');
     }
 }
-

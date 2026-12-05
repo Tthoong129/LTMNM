@@ -14,7 +14,7 @@ return new class extends Migration
             $table->date('date');
             $table->time('check_in')->nullable();
             $table->time('check_out')->nullable();
-            $table->string('status', 30)->default('present'); // present, late, early_leave, late_and_early, absent, leave, holiday
+            $table->string('status', 30)->default('present');
             $table->decimal('work_hours', 4, 2)->default(0);
             $table->decimal('overtime_hours', 4, 2)->default(0);
             $table->integer('late_minutes')->default(0);
@@ -36,4 +36,3 @@ return new class extends Migration
         Schema::dropIfExists('attendances');
     }
 };
-

@@ -8,18 +8,15 @@
         <h4 class="fw-bold text-dark mb-0">Báo cáo chấm công tháng {{ $selectedMonth }}/{{ $selectedYear }}</h4>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('reports.attendance.csv', ['month' => $selectedMonth, 'year' => $selectedYear, 'department_id' => $selectedDeptId]) }}" class="btn btn-success d-flex align-items-center gap-1">
-            <i class="bi bi-file-earmark-excel"></i>
-            <span>Xuất CSV</span>
+        <a href="{{ route('reports.attendance.csv', ['month' => $selectedMonth, 'year' => $selectedYear, 'department_id' => $selectedDeptId]) }}" class="btn btn-success">
+            Xuất CSV
         </a>
-        <a href="{{ route('reports.attendance.print', ['month' => $selectedMonth, 'year' => $selectedYear, 'department_id' => $selectedDeptId]) }}" target="_blank" class="btn btn-outline-secondary d-flex align-items-center gap-1 bg-white">
-            <i class="bi bi-printer"></i>
-            <span>In A4</span>
+        <a href="{{ route('reports.attendance.print', ['month' => $selectedMonth, 'year' => $selectedYear, 'department_id' => $selectedDeptId]) }}" target="_blank" class="btn btn-outline-secondary bg-white">
+            In A4
         </a>
     </div>
 </div>
 
-<!-- Filter Bar -->
 <div class="card mb-3">
     <div class="card-body p-2 p-md-3">
         <form method="GET" action="{{ route('reports.attendance') }}" class="row g-2 align-items-center">
@@ -32,8 +29,9 @@
             </div>
             <div class="col-md-3">
                 <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="2026" {{ $selectedYear == 2026 ? 'selected' : '' }}>2026</option>
-                    <option value="2025" {{ $selectedYear == 2025 ? 'selected' : '' }}>2025</option>
+                    @for($y = now()->year; $y >= now()->year - 2; $y--)
+                        <option value="{{ $y }}" {{ $selectedYear == $y ? 'selected' : '' }}>{{ $y }}</option>
+                    @endfor
                 </select>
             </div>
             <div class="col-md-4">
@@ -55,7 +53,6 @@
     </div>
 </div>
 
-<!-- 4 Summary Stats of Report -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-md-3">
         <div class="p-2 bg-white rounded border">
@@ -83,7 +80,6 @@
     </div>
 </div>
 
-<!-- Main Report Data Table -->
 <div class="card mb-3">
     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
         <span class="fw-semibold text-dark">Thống kê chi tiết tháng {{ $selectedMonth }}/{{ $selectedYear }}</span>
@@ -114,9 +110,14 @@
                         <td>
                             <div class="d-flex align-items-center gap-2">
                                 <img src="{{ $r['employee']->avatar_url }}" alt="" class="avatar-sm">
-                                <a href="{{ route('employees.show', $r['employee']->id) }}" class="fw-semibold text-dark text-decoration-none">
-                                    {{ $r['employee']->full_name }}
-                                </a>
+                                <div>
+                                    <a href="{{ route('employees.show', $r['employee']->id) }}" class="fw-semibold text-dark text-decoration-none">
+                                        {{ $r['employee']->full_name }}
+                                    </a>
+                                    @if($r['employee']->is_attendance_exempt)
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" style="font-size: 0.68rem;">Miễn công</span>
+                                    @endif
+                                </div>
                             </div>
                         </td>
                         <td>

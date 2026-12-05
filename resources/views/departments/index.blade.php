@@ -8,45 +8,27 @@
         <h4 class="fw-bold text-dark mb-0">Phòng ban</h4>
     </div>
     <div>
-        <button type="button" class="btn btn-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#createDeptModal">
-            <i class="bi bi-plus-lg"></i>
-            <span>Thêm phòng ban</span>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createDeptModal">
+            Thêm phòng ban
         </button>
     </div>
 </div>
 
-<!-- Summary Stats -->
-<div class="row g-2 mb-3">
-    <div class="col-md-4">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Số phòng ban</div>
-                <div class="fs-5 fw-bold text-dark">{{ $departments->count() }}</div>
-            </div>
-            <i class="bi bi-building text-muted fs-4"></i>
-        </div>
+<div class="hrm-metrics-bar mb-3">
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Số phòng ban</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $departments->count() }}</div>
     </div>
-    <div class="col-md-4">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Tổng nhân sự</div>
-                <div class="fs-5 fw-bold text-success">{{ $totalEmployees }}</div>
-            </div>
-            <i class="bi bi-people text-success fs-4"></i>
-        </div>
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Tổng nhân sự</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ $totalEmployees }}</div>
     </div>
-    <div class="col-md-4">
-        <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
-            <div>
-                <div class="text-muted small">Tổng ngân sách</div>
-                <div class="fs-5 fw-bold text-primary">{{ number_format($totalBudget, 0, ',', '.') }} ₫</div>
-            </div>
-            <i class="bi bi-wallet2 text-primary fs-4"></i>
-        </div>
+    <div class="hrm-metric-item py-3">
+        <div class="text-muted small mb-1">Tổng ngân sách</div>
+        <div class="fs-4 fw-semibold text-dark tabular-nums">{{ number_format($totalBudget, 0, ',', '.') }} ₫</div>
     </div>
 </div>
 
-<!-- Department Cards Grid -->
 <div class="row g-3">
     @foreach($departments as $dept)
         <div class="col-md-6 col-xl-4">
@@ -92,7 +74,6 @@
     @endforeach
 </div>
 
-<!-- Modal Tạo Phòng Ban Mới -->
 <div class="modal fade" id="createDeptModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form action="{{ route('departments.store') }}" method="POST" class="modal-content">

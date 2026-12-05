@@ -32,41 +32,64 @@ class Contract extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    /**
-     * Kiểm tra hợp đồng có sắp hết hạn (trong vòng 30 ngày) không
-     */
-    public function isExpiringSoon(): bool
+    public static function syncExpiredContracts(): int
     {
-        if (!$this->end_date) {
-            return false;
-        }
-        $today = Carbon::today();
-        return $this->end_date->gte($today) && $this->end_date->diffInDays($today) <= 30;
+        $expiredCount = static::where('status', 'active')
+            ->whereNotNull('end_date')
+            ->whereDate('end_date', '<', Carbon::today())
+            ->update([
+                'status' => 'expired',
+                'updated_at' => now(),
+            ]);
+
+        // Đồng bộ các hợp đồng cũ còn 'active' của nhân sự đã thôi việc trước đó
+        $resignedTerminated = static::where('status', 'active')
+            ->whereHas('employee', fn ($q) => $q->where('status', 'resigned'))
+            ->update([
+                'status' => 'terminated',
+                'updated_at' => now(),
+            ]);
+
+        return $expiredCount + $resignedTerminated;
     }
 
-    /**
-     * Kiểm tra hợp đồng đã hết hạn
-     */
+    public function isExpiringSoon(): bool
+    {
+        if ($this->status !== 'active' || !$this->end_date) {
+            return false;
+        }
+        $days = (int) Carbon::today()->diffInDays($this->end_date, false);
+        return $days >= 0 && $days <= 30;
+    }
+
     public function isExpired(): bool
     {
-        if (!$this->end_date) {
+        if ($this->status === 'expired') {
+            return true;
+        }
+        if ($this->status !== 'active' || !$this->end_date) {
             return false;
         }
         return $this->end_date->lt(Carbon::today());
     }
 
-    /**
-     * Trả về badge trạng thái hiển thị
-     */
+    public function isTerminated(): bool
+    {
+        return $this->status === 'terminated' || ($this->relationLoaded('employee') && $this->employee?->isResigned());
+    }
+
     public function getStatusBadgeAttribute(): string
     {
+        if ($this->isTerminated()) {
+            return '<span class="hrm-status hrm-status-muted"><span class="hrm-dot"></span>Đã hủy / Chấm dứt</span>';
+        }
         if ($this->isExpired()) {
-            return '<span class="badge bg-danger">Hết hạn</span>';
+            return '<span class="hrm-status hrm-status-danger"><span class="hrm-dot"></span>Hết hạn</span>';
         }
         if ($this->isExpiringSoon()) {
-            $days = $this->end_date->diffInDays(Carbon::today());
-            return '<span class="badge bg-warning text-dark">Sắp hết hạn (' . $days . ' ngày)</span>';
+            $days = (int) Carbon::today()->diffInDays($this->end_date, false);
+            return '<span class="hrm-status hrm-status-warning"><span class="hrm-dot"></span>Sắp hết hạn (' . $days . ' ngày)</span>';
         }
-        return '<span class="badge bg-success">Còn hiệu lực</span>';
+        return '<span class="hrm-status hrm-status-success"><span class="hrm-dot"></span>Còn hiệu lực</span>';
     }
 }
